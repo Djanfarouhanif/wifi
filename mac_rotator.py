@@ -26,6 +26,7 @@ import random
 from urllib.parse import quote
 
 import os
+import re
 import subprocess
 import ctypes
 import requests
@@ -52,6 +53,9 @@ PROBE_BLOCKED_KEYWORDS = ["login", "connexion", "expir", "quota", "limit"]  # ->
 # UNIQUEMENT si l'accès est réellement ouvert ; sinon le portail redirige.
 CONNECT_TEST_URL      = "http://www.msftconnecttest.com/connecttest.txt"
 CONNECT_TEST_EXPECTED = "microsoft connect test"
+
+# Page de statut du hotspot MikroTik (temps/quota restants de la session).
+STATUS_URL = "http://10.10.0.1/status"
 
 # Mode api (MikroTik) : détecte la fin de session directement sur le routeur.
 ROUTER_HOST = "10.10.0.1"
@@ -176,7 +180,41 @@ def wait_api(session, mac, _):
         pool.disconnect()
 
 
-DETECTORS = {"duration": wait_duration, "probe": wait_probe, "api": wait_api}
+def wait_status(session, mac, _):
+    """Reste connecté jusqu'à ce que MikroTik coupe (limite temps/quota).
+
+    Surveille http://10.10.0.1/status + un test Internet réel ; bascule dès que
+    l'accès tombe ou que le temps restant atteint zéro.
+    """
+    while True:
+        time.sleep(POLL_EVERY)
+        # 1) info de session depuis la page status (best-effort)
+        left = ""
+        try:
+            r = session.get(STATUS_URL, timeout=8, allow_redirects=False)
+            if r.status_code in (301, 302, 303, 307):
+                print(f"    🔴 status -> redirigé vers login = session terminée")
+                return True
+            body = r.text or ""
+            # temps restant type 00:12:34 (ou uptime si pas de limite)
+            times = re.findall(r"\b\d{1,3}:\d{2}:\d{2}\b", body)
+            if "00:00:00" in times:
+                print(f"    🔴 status: temps restant 00:00:00 -> limite atteinte")
+                return True
+            if times:
+                left = f" | status={times[0]}"
+        except requests.RequestException:
+            pass
+        # 2) vérité terrain : ai-je encore Internet ?
+        connected, cmsg = is_connected(session)
+        if not connected:
+            print(f"    🔴 accès coupé ({cmsg}){left} -> rotation MAC")
+            return True
+        print(f"    🟢 session active{left}")
+
+
+DETECTORS = {"duration": wait_duration, "probe": wait_probe,
+             "api": wait_api, "status": wait_status}
 
 
 # ═══════════════ ACTIONS API MikroTik (/ip/hotspot/...) ═══════════════
@@ -440,6 +478,9 @@ def main():
     try:
         while args.loops == 0 or loop < args.loops:
             loop += 1
+            # MAC frais à chaque tour (évite de réutiliser un MAC déjà limité)
+            if args.count > 0:
+                macs = [rand_mac() for _ in range(args.count)]
             print(f"\n═══ Tour {loop} ═══")
             for i, mac in enumerate(macs, 1):
                 print(f"[{i}/{len(macs)}] MAC {mac}")
