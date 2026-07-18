@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//d/hack/**)",
+      "Bash(./venv/Scripts/python.exe -c \"import ast,sys; ast.parse\\(open\\('mac_rotator.py',encoding='utf-8'\\).read\\(\\)\\); print\\('syntaxe OK'\\)\")",
+      "Bash(./venv/Scripts/python.exe -c \"import requests; print\\('requests OK', requests.__version__\\)\")",
+      "Bash(./venv/Scripts/python.exe -m pip install requests -q)",
+      "Bash(./venv/Scripts/python.exe -c \"import ast; ast.parse\\(open\\('mac_rotator.py',encoding='utf-8'\\).read\\(\\)\\); print\\('syntaxe OK'\\)\")",
+      "Bash(./venv/Scripts/python.exe -m pip install routeros_api -q)",
+      "Bash(./venv/Scripts/python.exe -c \"import routeros_api; print\\('routeros_api OK', routeros_api.__version__ if hasattr\\(routeros_api,'__version__'\\) else ''\\)\")",
+      "Bash(./venv/Scripts/python.exe mac_rotator.py --help)",
+      "PowerShell($base = \"HKLM:\\\\SYSTEM\\\\CurrentControlSet\\\\Control\\\\Class\\\\{4d36e972-e325-11ce-bfc1-08002be10318}\"; Get-ChildItem $base -ErrorAction SilentlyContinue | ForEach-Object { $p = $_.PSChildName; if \\($p -match '^\\\\d{4}$'\\) { $props = Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue; if \\($props.DriverDesc -match 'AX211|Wi-Fi 6E|Wireless'\\) { [PSCustomObject]@{ SubKey=$p; DriverDesc=$props.DriverDesc; NetworkAddress=$props.NetworkAddress; NetCfgInstanceId=$props.NetCfgInstanceId } } } } | Format-List)"
+    ]
+  }
+}
