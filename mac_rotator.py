@@ -39,7 +39,10 @@ RED, GREEN, YELLOW, RESET = "\033[91m", "\033[92m", "\033[93m", "\033[0m"
 # ─────────────────────────── CONFIGURATION ───────────────────────────
 LOGIN_BASE = "http://mzone.login/login"          # endpoint de login du portail
 DST        = "http://www.msftconnecttest.com/redirect"        # où le portail renvoie après login
-PASSWORD   = ""                                       # mot de passe (vide dans ton exemple)
+PASSWORD   = ""                                       # mot de passe (vide pour l'essai)
+# Essai gratuit MikroTik : le bouton "Gratuit" = login avec username = T-<MAC>.
+# Le préfixe "T-" déclenche l'utilisateur d'essai (trial) sur ton vrai MAC.
+TRIAL_PREFIX = "T-"
 
 # Détection "internet toujours dispo ?" pour le mode probe.
 # Mets ici une URL que ton portail LAISSE passer seulement si la session est active.
@@ -86,14 +89,16 @@ def rand_mac():
     return ":".join(f"{x:02X}" for x in b)
 
 
-def build_login_url(mac):
+def build_login_url(mac, trial=False):
+    # Essai gratuit -> username = T-<MAC> (clic sur "Gratuit").
+    user = (TRIAL_PREFIX + mac) if trial else mac
     return (f"{LOGIN_BASE}?dst={quote(DST, safe='')}"
-            f"&username={quote(mac)}&password={quote(PASSWORD)}")
+            f"&username={quote(user)}&password={quote(PASSWORD)}")
 
 
-def login(session, mac, debug=False):
+def login(session, mac, debug=False, trial=False):
     """Envoie la requête de login pour un MAC. Retourne (envoyé, texte)."""
-    url = build_login_url(mac)
+    url = build_login_url(mac, trial=trial)
     try:
         r = session.get(url, timeout=10, allow_redirects=True)
     except requests.RequestException as e:
@@ -441,6 +446,9 @@ def main():
     ap.add_argument("--real-mac", action="store_true",
                     help="change VRAIMENT le MAC de la carte WiFi à chaque tour "
                          "(admin requis, déconnecte/reconnecte)")
+    ap.add_argument("--trial", action="store_true",
+                    help="clique 'Gratuit' automatiquement : login avec username=T-<MAC> "
+                         "(essai gratuit MikroTik)")
     args = ap.parse_args()
 
     # Mode action API ponctuelle : on exécute et on sort.
@@ -491,7 +499,9 @@ def main():
                         time.sleep(args.delay)
                         continue
                     print(f"    {GREEN}✓ {mmsg}{RESET}")
-                login(session, mac, debug=args.debug)
+                if args.trial:
+                    print(f"    🎟️  clic 'Gratuit' -> username=T-{mac}")
+                login(session, mac, debug=args.debug, trial=args.trial)
                 connected, cmsg = False, ""
                 for _try in range(3):          # laisse le portail réagir
                     connected, cmsg = is_connected(session, debug=args.debug)

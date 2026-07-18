@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>MZONE WiFi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blue:      #0B6FE8;
+  --blue-dark: #0A54B8;
+  --blue-deep: #071E52;
+  --blue-mid:  #0D3A8E;
+  --blue-soft: #E8F1FD;
+  --blue-pale: #F0F6FF;
+  --accent:    #00C6FF;
+  --green:     #00C851;
+  --red:       #E03030;
+  --orange:    #FF7A00;
+  --white:     #FFFFFF;
+  --text:      #1A2B4A;
+  --text2:     #5A7098;
+  --text3:     #8FA8C8;
+  --border:    #D4E4F7;
+  --r:         18px;
+  --r-sm:      12px;
+  --r-xs:      8px;
+  --sh:        0 8px 32px rgba(11,111,232,.12);
+  --sh-sm:     0 2px 10px rgba(11,111,232,.08);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--blue-deep);
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16px 12px 32px;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Fond animÃ© */
+body::before {
+  content: '';
+  position: fixed;
+  top: -50%;
+  left: -20%;
+  width: 140%;
+  height: 140%;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 20%, rgba(0,198,255,.15) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 80%, rgba(11,111,232,.2) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 50% 50%, rgba(7,30,82,.8) 0%, transparent 70%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Grille dÃ©co */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 420px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- HEADER ---- */
+.header {
+  text-align: center;
+  padding: 20px 0 16px;
+}
+
+.logo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 50px;
+  padding: 6px 16px 6px 8px;
+  margin-bottom: 14px;
+  backdrop-filter: blur(10px);
+}
+
+.logo-icon {
+  width: 32px;
+  height: 32px;
+  background: var(--blue);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: .3px;
+}
+
+.header-title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.15;
+  margin-bottom: 6px;
+  letter-spacing: -.3px;
+}
+
+.header-title span {
+  background: linear-gradient(90deg, var(--accent), #60B4FF);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-sub {
+  font-size: 13.5px;
+  color: rgba(255,255,255,.5);
+  font-weight: 400;
+}
+
+/* ---- CARD ---- */
+.card {
+  background: rgba(255,255,255,.97);
+  border-radius: var(--r);
+  padding: 20px;
+  box-shadow: var(--sh);
+  margin-bottom: 12px;
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,.9);
+  animation: slideUp .4s cubic-bezier(.16,1,.3,1) both;
+}
+
+.card-glass {
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: var(--r);
+  padding: 16px;
+  margin-bottom: 12px;
+  backdrop-filter: blur(10px);
+  animation: slideUp .4s cubic-bezier(.16,1,.3,1) both;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.card:nth-child(2) { animation-delay: .05s; }
+.card:nth-child(3) { animation-delay: .1s; }
+.card-glass { animation-delay: .15s; }
+
+/* ---- SECTION TABS ---- */
+.section-tabs {
+  display: flex;
+  gap: 6px;
+  background: var(--blue-soft);
+  border-radius: 14px;
+  padding: 4px;
+  margin-bottom: 16px;
+}
+
+.stab {
+  flex: 1;
+  padding: 9px 6px;
+  border-radius: 10px;
+  border: none;
+  background: none;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all .2s;
+  text-align: center;
+}
+
+.stab.active {
+  background: var(--white);
+  color: var(--blue);
+  box-shadow: 0 2px 8px rgba(11,111,232,.15);
+}
+
+/* ---- SECTIONS ---- */
+.section { display: none; }
+.section.active { display: block; }
+
+/* ---- LABELS ---- */
+.field-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: .7px;
+  margin-bottom: 6px;
+  display: block;
+}
+
+/* ---- INPUTS ---- */
+.input-wrap {
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.input-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  pointer-events: none;
+}
+
+input, select {
+  width: 100%;
+  padding: 12px 13px 12px 38px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--blue-pale);
+  outline: none;
+  transition: all .2s;
+  -webkit-appearance: none;
+}
+
+input:focus, select:focus {
+  border-color: var(--blue);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(11,111,232,.1);
+}
+
+input::placeholder { color: var(--text3); }
+
+select { cursor: pointer; }
+
+/* ---- BUTTONS ---- */
+.btn {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: var(--r-sm);
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all .2s;
+  margin-bottom: 8px;
+  text-decoration: none;
+}
+
+.btn:last-child { margin-bottom: 0; }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(11,111,232,.3);
+}
+
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(11,111,232,.35); }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-accent {
+  background: linear-gradient(135deg, #00C6FF, #0B6FE8);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(0,198,255,.25);
+}
+
+.btn-green {
+  background: linear-gradient(135deg, #00C851, #00A040);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(0,200,81,.25);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--blue);
+  border: 1.5px solid var(--border);
+}
+
+.btn-outline:hover { border-color: var(--blue); background: var(--blue-soft); }
+
+.btn-ghost {
+  background: rgba(255,255,255,.1);
+  color: rgba(255,255,255,.8);
+  border: 1px solid rgba(255,255,255,.15);
+}
+
+.btn-ghost:hover { background: rgba(255,255,255,.15); }
+
+/* ---- ACTION GRID ---- */
+.action-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.action-card {
+  border-radius: var(--r-sm);
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  border: none;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+  text-align: center;
+  transition: all .2s;
+  box-shadow: 0 3px 12px rgba(0,0,0,.12);
+  text-decoration: none;
+  min-height: 80px;
+}
+
+.action-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.action-card:active { transform: translateY(0); }
+
+.action-card .ac-icon { font-size: 22px; }
+.action-card .ac-label { font-size: 12px; font-weight: 400; opacity: .85; margin-top: 1px; }
+
+.ac-tmoney   { background: linear-gradient(135deg, #F6C400, #E07A00); }
+.ac-ticket   { background: linear-gradient(135deg, #6B42DD, #1748A7); }
+.ac-radio    { background: linear-gradient(135deg, #FF5F00, #C80000); }
+.ac-services { background: linear-gradient(135deg, #00B894, #0086C9); }
+.ac-compte   { background: linear-gradient(135deg, #9C7BFF, #0B6FE8); }
+.ac-vendeur  { background: linear-gradient(135deg, #FF7A00, #E03030); }
+
+/* ---- ANNONCE ---- */
+.annonce-bar {
+  background: linear-gradient(135deg, var(--blue), var(--blue-mid));
+  border-radius: var(--r-sm);
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.annonce-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px var(--accent);
+  animation: blink 2s infinite;
+}
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+.annonce-text {
+  font-size: 12.5px;
+  color: rgba(255,255,255,.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+
+/* ---- ALERT BOXES ---- */
+.msg-box {
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 10px;
+  display: none;
+  line-height: 1.5;
+}
+
+.msg-info  { background: #EEF6FF; color: var(--blue);  border: 1px solid #B8D8F5; }
+.msg-ok    { background: #EEFAF3; color: #007A35;      border: 1px solid #A0DFC0; }
+.msg-error { background: #FFF0F0; color: var(--red);   border: 1px solid #FFBABA; }
+.msg-wait  { background: #FFF8EC; color: #8A5000;      border: 1px solid #FFDB99; }
+
+/* ---- SERVICES ---- */
+.services-panel {
+  display: none;
+  margin-top: 12px;
+}
+
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.service-item {
+  background: var(--blue-pale);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xs);
+  padding: 10px 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  transition: all .18s;
+}
+
+.service-item:hover { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+.service-item .si-icon { font-size: 20px; display: block; margin-bottom: 4px; }
+
+/* ---- DIVIDER ---- */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  color: var(--text3);
+  font-size: 12px;
+}
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ---- PAIEMENT GRID ---- */
+.pay-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pay-btn {
+  padding: 12px 8px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--blue-pale);
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  transition: all .2s;
+  text-align: center;
+}
+
+.pay-btn:hover { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+.pay-btn .pb-amount { font-size: 17px; color: var(--blue); display: block; }
+.pay-btn .pb-time   { font-size: 11px; color: var(--text2); font-weight: 400; margin-top: 2px; display: block; }
+
+/* ---- TICKET DISPLAY ---- */
+.ticket-card {
+  background: linear-gradient(135deg, var(--blue-deep), var(--blue-mid));
+  border-radius: var(--r-sm);
+  padding: 16px;
+  color: #fff;
+  text-align: center;
+  margin-top: 10px;
+  border: 1px solid rgba(255,255,255,.15);
+}
+
+.ticket-code {
+  font-family: 'Space Mono', monospace;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 3px;
+  margin: 8px 0;
+}
+
+.ticket-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+.ticket-row:last-of-type { border-bottom: none; }
+.ticket-key { color: rgba(255,255,255,.5); }
+.ticket-val { font-weight: 600; }
+
+/* ---- FREE TRIAL ---- */
+.trial-bar {
+  background: linear-gradient(135deg, rgba(0,200,81,.15), rgba(0,200,81,.08));
+  border: 1px solid rgba(0,200,81,.3);
+  border-radius: var(--r-sm);
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.trial-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; box-shadow: 0 0 8px var(--green); flex-shrink: 0; }
+.trial-text { font-size: 13px; color: var(--green); font-weight: 600; flex: 1; }
+.trial-btn  { background: var(--green); color: #fff; border: none; padding: 7px 14px; border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all .2s; }
+.trial-btn:hover { background: #00A040; }
+
+/* ---- ERROR MikroTik ---- */
+.mikrotik-error {
+  background: #FFF0F0;
+  border: 1px solid #FFBABA;
+  color: var(--red);
+  padding: 10px 13px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 10px;
+  text-align: center;
+}
+
+/* ---- VENDOR LINK ---- */
+.vendor-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: var(--r-sm);
+  color: rgba(255,255,255,.7);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all .2s;
+  margin-bottom: 8px;
+}
+
+.vendor-link:hover { background: rgba(255,255,255,.1); color: #fff; }
+
+/* ---- FOOTER ---- */
+.footer {
+  text-align: center;
+  font-size: 11.5px;
+  color: rgba(255,255,255,.3);
+  padding: 8px 0 4px;
+}
+
+/* ---- SPINNER ---- */
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- ZERO TICKET : compteurs ---- */
+.zt-line { display:flex; align-items:center; justify-content:space-between; background:var(--blue-pale); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+.zt-name { font-weight:700; font-size:14px; color:var(--text); }
+.zt-sub  { font-size:11px; color:var(--text2); }
+.zt-ctrl { display:flex; align-items:center; gap:12px; }
+.zt-ctrl span { min-width:18px; text-align:center; font-weight:700; font-size:15px; color:var(--text); }
+.zt-step { width:30px; height:30px; border-radius:8px; border:1.5px solid var(--border); background:#fff; color:var(--blue); font-size:18px; font-weight:700; cursor:pointer; line-height:1; display:flex; align-items:center; justify-content:center; }
+.zt-step:active { background:var(--blue-soft); }
+
+/* ---- CHATBOT ---- */
+.chat-fab { position:fixed; bottom:16px; right:16px; width:54px; height:54px; border-radius:50%; background:linear-gradient(135deg,#00C6FF,#0B6FE8); color:#fff; border:none; font-size:24px; box-shadow:0 6px 20px rgba(11,111,232,.45); cursor:pointer; z-index:60; }
+.chat-box { position:fixed; bottom:80px; right:16px; width:340px; max-width:calc(100vw - 24px); height:460px; max-height:72vh; background:#fff; border-radius:16px; box-shadow:0 12px 40px rgba(0,0,0,.28); display:none; flex-direction:column; overflow:hidden; z-index:60; }
+.chat-box.open { display:flex; }
+.chat-head { background:var(--blue-deep); color:#fff; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:14px; }
+.chat-msgs { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px; background:#F5F9FF; }
+.cmsg { max-width:84%; padding:9px 12px; border-radius:14px; font-size:13.5px; line-height:1.45; white-space:pre-wrap; }
+.cmsg.bot { background:#fff; border:1px solid var(--border); align-self:flex-start; color:var(--text); border-bottom-left-radius:4px; }
+.cmsg.me  { background:var(--blue); color:#fff; align-self:flex-end; border-bottom-right-radius:4px; }
+.chat-in { display:flex; gap:6px; padding:10px; border-top:1px solid var(--border); background:#fff; }
+.chat-in input { flex:1; margin:0; padding:10px 12px; }
+.chat-in button { flex:0 0 auto; margin:0; padding:0 16px; border:none; border-radius:10px; background:var(--blue); color:#fff; font-size:16px; font-weight:700; cursor:pointer; }
+
+/* ---- SERVICES chips ---- */
+.svc-chip { border:1px solid var(--border); background:var(--blue-pale); color:var(--text2); border-radius:20px; padding:6px 11px; font-size:12px; font-weight:600; cursor:pointer; font-family:'Outfit',sans-serif; }
+.svc-chip.active { background:var(--blue); color:#fff; border-color:var(--blue); }
+
+/* ---- RESPONSIVE ---- */
+@media(max-width:380px) {
+  .services-grid { grid-template-columns: repeat(2,1fr); }
+  .header-title  { font-size: 22px; }
+  .pay-grid      { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo-badge">
+      <div class="logo-icon">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+          <path d="M2 9a11 11 0 0 1 16 0" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          <path d="M5.5 12a7 7 0 0 1 9 0" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="10" cy="16" r="2" fill="#fff"/>
+        </svg>
+      </div>
+      <span class="logo-name">MZONE WiFi</span>
+    </div>
+    <div class="header-title">Bienvenue sur<br><span>votre rÃ©seau WiFi</span></div>
+    <div class="header-sub">Internet Â· Services Â· Informations locales</div>
+  </div>
+
+  <!-- ANNONCE -->
+  <div class="annonce-bar">
+    <div class="annonce-dot"></div>
+    <div class="annonce-text">ð¥ Promo Week-end &nbsp;â¢&nbsp; ð¢ Nouveau partenaire &nbsp;â¢&nbsp; ð» Radios disponibles &nbsp;â¢&nbsp; ð³ Paiement TMoney &amp; Flooz &nbsp;â¢&nbsp; ð§­ Services utiles du quartier</div>
+  </div>
+
+  <!-- ROAMING (reconnexion auto) -->
+  <div id="roamBanner" style="display:none"></div>
+
+  <!-- ESSAI GRATUIT (conditionnel MikroTik) -->
+  
+  <!-- CARD PRINCIPALE -->
+  <div class="card">
+
+    <!-- TABS -->
+    <div class="section-tabs">
+      <button class="stab active" onclick="switchTab('classique', this)">ð Connexion</button>
+      <button class="stab" onclick="switchTab('zero', this)">â¡ Zero Ticket</button>
+      <button class="stab" onclick="switchTab('paiement', this)">ð³ Mobile Money</button>
+    </div>
+
+    <!-- SECTION : Connexion classique -->
+    <div id="sec-classique" class="section active">
+      <form name="login" autocomplete="off" action="http://mzone.login/login" method="post" onsubmit="return onLogin()">
+        <input type="hidden" name="dst"   value="http://10.10.0.105:3000/alogin">
+        <input type="hidden" name="popup" value="true">
+
+        <div class="input-wrap">
+          <span class="input-icon">ð¤</span>
+          <input id="loginUsername" name="username" type="text" placeholder="Nom d'utilisateur" value="" autocomplete="off">
+        </div>
+        <div class="input-wrap">
+          <span class="input-icon">ð</span>
+          <input id="loginPassword" name="password" type="password" placeholder="Mot de passe" autocomplete="off">
+        </div>
+
+        <button class="btn btn-primary" type="submit" id="btnLogin">
+          Se connecter â
+        </button>
+      </form>
+
+          </div>
+
+    <!-- SECTION : Zero Ticket -->
+    <div id="sec-zero" class="section">
+      <div class="input-wrap">
+        <span class="input-icon">ð±</span>
+        <input id="zTel" type="tel" placeholder="Votre numÃ©ro de tÃ©lÃ©phone" autocomplete="off">
+      </div>
+      <div class="input-wrap">
+        <span class="input-icon">ð·</span>
+        <input id="zCode" type="text" placeholder="Code du vendeur" autocomplete="off" style="text-transform:uppercase">
+      </div>
+      <div class="input-wrap">
+        <span class="input-icon">ð§</span>
+        <input id="zEmail" type="email" placeholder="Email (optionnel â recevoir vos tickets)" autocomplete="off">
+      </div>
+      <div style="font-size:11.5px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin:4px 0 8px">Choisissez vos forfaits</div>
+      <div class="zt-line"><div><div class="zt-name">100 FCFA</div><div class="zt-sub">5 heures</div></div>
+        <div class="zt-ctrl"><button type="button" class="zt-step" onclick="ztQty('100 FCFA',-1)">â</button><span id="zq-100">0</span><button type="button" class="zt-step" onclick="ztQty('100 FCFA',1)">+</button></div></div>
+      <div class="zt-line"><div><div class="zt-name">200 FCFA</div><div class="zt-sub">24 heures</div></div>
+        <div class="zt-ctrl"><button type="button" class="zt-step" onclick="ztQty('200 FCFA',-1)">â</button><span id="zq-200">0</span><button type="button" class="zt-step" onclick="ztQty('200 FCFA',1)">+</button></div></div>
+      <div class="zt-line"><div><div class="zt-name">500 FCFA</div><div class="zt-sub">72 heures</div></div>
+        <div class="zt-ctrl"><button type="button" class="zt-step" onclick="ztQty('500 FCFA',-1)">â</button><span id="zq-500">0</span><button type="button" class="zt-step" onclick="ztQty('500 FCFA',1)">+</button></div></div>
+      <div id="zTotal" style="text-align:center;font-size:13px;font-weight:700;color:var(--blue);margin:10px 0 4px">Total : 0 ticket Â· 0 FCFA</div>
+
+      <button class="btn btn-accent" id="btnZero" onclick="envoyerZeroTicket()">
+        â¡ Envoyer la demande
+      </button>
+
+      <div id="msgZero" class="msg-box"></div>
+    </div>
+
+    <!-- SECTION : Mobile Money -->
+    <div id="sec-paiement" class="section">
+      <div style="font-size:13px;color:var(--text2);margin-bottom:12px;text-align:center">
+        Choisissez votre forfait et payez via TMoney ou Flooz
+      </div>
+
+      <div class="pay-grid">
+        <button class="pay-btn" onclick="payerTicket('100')">
+          <span class="pb-amount">100 FCFA</span>
+          <span class="pb-time">5 Heures</span>
+        </button>
+        <button class="pay-btn" onclick="payerTicket('200')">
+          <span class="pb-amount">200 FCFA</span>
+          <span class="pb-time">24 Heures</span>
+        </button>
+        <button class="pay-btn" onclick="payerTicket('500')">
+          <span class="pb-amount">500 FCFA</span>
+          <span class="pb-time">72 Heures</span>
+        </button>
+        <button class="pay-btn" style="border-color:var(--blue);color:var(--blue)" onclick="recupererTicket()">
+          <span style="font-size:20px;display:block">ð«</span>
+          <span style="font-size:11px">RÃ©cupÃ©rer</span>
+        </button>
+      </div>
+
+      <div style="font-size:11px;color:var(--text3);text-align:center;margin-top:4px">
+        PropulsÃ© par Filandev
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ACTION GRID -->
+  <div class="action-grid">
+    <div class="action-card ac-tmoney" onclick="switchTab('paiement', null, true)">
+      <span class="ac-icon">ð³</span>
+      <strong>TMoney &amp; Flooz</strong>
+      <span class="ac-label">Payer / Recharger</span>
+    </div>
+    <div class="action-card ac-ticket" onclick="mesTickets()">
+      <span class="ac-icon">ð«</span>
+      <strong>Mes tickets</strong>
+      <span class="ac-label">Voir / rÃ©utiliser</span>
+    </div>
+    <div class="action-card ac-radio" onclick="window.location='https://app.mzonecloud.com/radios'">
+      <span class="ac-icon">ð»</span>
+      <strong>Radios</strong>
+      <span class="ac-label">Ãcouter en direct</span>
+    </div>
+    <div class="action-card ac-services" onclick="toggleServices()">
+      <span class="ac-icon">ð§­</span>
+      <strong>Services</strong>
+      <span class="ac-label">Besoins essentiels</span>
+    </div>
+    <div class="action-card ac-vendeur" onclick="trouverVendeur()">
+      <span class="ac-icon">ð</span>
+      <strong>Trouver un vendeur</strong>
+      <span class="ac-label">OÃ¹ acheter prÃ¨s de moi</span>
+    </div>
+    <div class="action-card ac-compte" onclick="monCompte()">
+      <span class="ac-icon">ð¤</span>
+      <strong>Mon compte</strong>
+      <span class="ac-label">Statut Â· cadeaux Â· tombola</span>
+    </div>
+  </div>
+
+  <!-- TROUVER UN VENDEUR -->
+  <div id="vendeursPanel" class="card" style="display:none;padding:16px">
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px;text-align:center">ð Vendeurs prÃ¨s de toi</div>
+    <div id="vendeursList"></div>
+  </div>
+
+  <!-- SERVICES (toggle) -->
+  <div id="servicesPanel" class="card" style="display:none;padding:16px">
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px;text-align:center">ð§­ Services du quartier</div>
+    <div id="svcCats" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
+    <div id="svcList"></div>
+    <a href="https://app.mzonecloud.com/annuaire" target="_blank" class="btn btn-accent" style="margin-top:10px;text-decoration:none;display:flex;align-items:center;justify-content:center">ð§­ Voir l'annuaire complet â</a>
+    <button class="btn btn-outline" style="margin-top:8px" onclick="svcShowInscription()">â Inscrire mon service</button>
+    <div id="svcForm" style="display:none;margin-top:12px"></div>
+  </div>
+
+  <!-- MON COMPTE -->
+  <div id="comptePanel" class="card" style="display:none;padding:16px">
+    <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px;text-align:center">ð¤ Mon compte fidÃ©litÃ©</div>
+    <div id="cpStep1">
+      <div class="input-wrap"><span class="input-icon">ð±</span><input id="cpTel" type="tel" placeholder="Ton numÃ©ro de tÃ©lÃ©phone" autocomplete="off"></div>
+      <div id="cpEmailWrap" style="display:none"><div class="input-wrap"><span class="input-icon">ð§</span><input id="cpEmail" type="email" placeholder="Ton email (pour recevoir le code)" autocomplete="off"></div></div>
+      <button class="btn btn-primary" onclick="demanderCode()">Recevoir mon code</button>
+    </div>
+    <div id="cpStep2" style="display:none">
+      <div class="input-wrap"><span class="input-icon">ð</span><input id="cpCode" inputmode="numeric" placeholder="Code Ã  6 chiffres" autocomplete="off"></div>
+      <button class="btn btn-primary" onclick="validerCode()">Valider</button>
+    </div>
+    <div id="cpMsg"></div>
+    <div id="cpProfil" style="margin-top:12px"></div>
+    <div id="cpResult" style="margin-top:12px"></div>
+  </div>
+
+  <!-- TICKET RETROUVÃ (affichÃ© dynamiquement) -->
+  <div id="ticketDisplay" style="display:none" class="card" style="padding:0">
+  </div>
+
+  <!-- ACCÃS VENDEUR -->
+  <a href="http://10.10.0.105:3000" class="vendor-link">
+    ð Espace vendeur &amp; partenaire
+  </a>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    MZONE â WiFiZone &amp; portail numÃ©rique intelligent
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+const API_BASE = 'http://10.10.0.105:3000';
+const CLOUD = 'https://app.mzonecloud.com'; // radios + Zero Ticket : serveur cloud (admin-console), autorisÃ© walled-garden
+const ROUTEUR = 'BASE_MZONE'; // ce hotspot
+
+/* ---- ROAMING WiFi intelligent (token navigateur + tÃ©l â contre MAC alÃ©atoires) ---- */
+function roamId(){ var t=localStorage.getItem('mzRoamId'); if(!t){ t=(Date.now().toString(36)+Math.random().toString(36).slice(2,10)).replace(/[^a-z0-9]/g,''); localStorage.setItem('mzRoamId',t);} return t; }
+function roamingSave(rec){
+  if(!rec||!rec.username||!rec.password) return;
+  try{ fetch(CLOUD+'/api/roaming/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:roamId(),telephone:window._fidTel||'',username:rec.username,password:rec.password,profile:rec.profile||'',routeur:ROUTEUR})}).catch(function(){}); }catch(e){}
+}
+async function roamingCheck(){
+  try{
+    const r=await fetch(CLOUD+'/api/roaming/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:roamId(),telephone:window._fidTel||'',routeur:ROUTEUR})}).then(x=>x.json());
+    if(r&&r.ok&&r.username){
+      var b=document.getElementById('roamBanner');
+      if(b){ b.style.display='block';
+        b.innerHTML='<div style="background:linear-gradient(135deg,#0B6FE8,#00C6FF);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:0 8px 22px rgba(11,111,232,.3)">'+
+          '<div style="font-weight:700;font-size:14px;margin-bottom:8px">ð¶ Roaming â te reconnecter en 1 clic</div>'+
+          '<button onclick="roamReconnect(\''+r.username.replace(/\x27/g,"")+'\',\''+(r.password||'').replace(/\x27/g,"")+'\')" style="width:100%;border:none;border-radius:10px;padding:11px;background:#fff;color:#0B6FE8;font-weight:700;cursor:pointer">ð Reconnexion automatique</button></div>';
+      }
+    }
+  }catch(e){}
+}
+function roamReconnect(u,p){
+  switchTab('classique', null);
+  document.getElementById('loginUsername').value=u;
+  document.getElementById('loginPassword').value=p;
+  setTimeout(function(){ document.forms['login'].dst.value=API_BASE+'/alogin'; document.forms['login'].submit(); },300);
+}
+
+/* ---- TROUVER UN VENDEUR (gÃ©olocalisation) ---- */
+function trouverVendeur(){
+  var p=document.getElementById('vendeursPanel'), out=document.getElementById('vendeursList');
+  p.style.display='block'; p.scrollIntoView({behavior:'smooth',block:'nearest'});
+  if(!navigator.geolocation){ out.innerHTML='<div class="msg-box msg-error" style="display:block">GPS non disponible sur cet appareil.</div>'; return; }
+  out.innerHTML='<div style="text-align:center;color:var(--text3);padding:12px">â³ Localisation en coursâ¦</div>';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var lat=pos.coords.latitude, lng=pos.coords.longitude;
+    fetch(CLOUD+'/api/vendeurs-proches?lat='+lat+'&lng='+lng).then(function(x){return x.json();}).then(function(r){
+      if(!r||!r.ok||!r.vendeurs||!r.vendeurs.length){ out.innerHTML='<div class="msg-box msg-info" style="display:block">Aucun vendeur gÃ©olocalisÃ© prÃ¨s de toi pour l\'instant.</div>'; return; }
+      out.innerHTML=r.vendeurs.map(function(v){
+        var km=v.dist<1?(Math.round(v.dist*1000)+' m'):(v.dist+' km');
+        var wa=(v.tel||'').replace(/[^0-9]/g,'').slice(-8);
+        return '<div class="ticket-card" style="margin-bottom:8px;text-align:left">'+
+          '<div style="font-weight:700">'+v.nom+' <span style="float:right;color:#00C6FF">ð '+km+'</span></div>'+
+          (v.adresse?'<div style="font-size:12px;opacity:.8;margin-top:2px">'+v.adresse+'</div>':'')+
+          '<div style="display:flex;gap:8px;margin-top:8px">'+
+          (v.tel?'<a class="btn btn-outline" style="flex:1;padding:8px" href="tel:'+v.tel+'">ð Appeler</a>':'')+
+          '<a class="btn btn-outline" style="flex:1;padding:8px" href="https://www.google.com/maps/dir/?api=1&destination='+v.lat+','+v.lng+'" target="_blank">ðºï¸ ItinÃ©raire</a>'+
+          '</div></div>';
+      }).join('');
+    }).catch(function(){ out.innerHTML='<div class="msg-box msg-error" style="display:block">Connexion impossible.</div>'; });
+  },function(e){ out.innerHTML='<div class="msg-box msg-error" style="display:block">Localisation refusÃ©e. Active le GPS et autorise la position.</div>'; },{enableHighAccuracy:true,timeout:10000});
+}
+
+/* ---- PORTEFEUILLE "Mes tickets" (mÃ©moire locale du tÃ©lÃ©phone) ---- */
+function getWallet(){ try { return JSON.parse(localStorage.getItem('mzoneWallet')||'[]'); } catch(e){ return []; } }
+function saveWallet(w){ try { localStorage.setItem('mzoneWallet', JSON.stringify(w.slice(-30))); } catch(e){} }
+function addTicket(t){
+  if(!t || !t.username) return;
+  const rec = { username:t.username, password:t.password||'', profile:t.profile||'', prix:t.prix||'', date:t.date||new Date().toLocaleString('fr-FR') };
+  const w = getWallet();
+  const i = w.findIndex(x=>x.username===rec.username);
+  if(i>=0) w[i] = Object.assign(w[i], rec); else w.push(rec);
+  saveWallet(w);
+  localStorage.setItem('dernierTicketMZONE', JSON.stringify(rec)); // compat connexion auto
+  roamingSave(rec); // roaming : mÃ©morise le ticket cÃ´tÃ© cloud
+}
+
+/* ---- TABS ---- */
+function switchTab(id, btn, scrollToCard) {
+  ['classique','zero','paiement'].forEach(s => {
+    document.getElementById('sec-'+s).classList.remove('active');
+  });
+  document.getElementById('sec-'+id).classList.add('active');
+
+  if (btn) {
+    document.querySelectorAll('.stab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+  } else {
+    // Met Ã  jour les tabs visuellement sans ref bouton
+    document.querySelectorAll('.stab').forEach((t, i) => {
+      const ids = ['classique','zero','paiement'];
+      t.classList.toggle('active', ids[i] === id);
+    });
+  }
+
+  if (scrollToCard) {
+    document.querySelector('.card').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+}
+
+/* ---- SERVICES (annuaire quartier) ---- */
+const SVC_CATS = [['moto-taxi','ðï¸ Moto-taxi'],['voiture-taxi','ð Taxi'],['pharmacie','ð Pharmacie'],['manger','ð½ï¸ Manger'],['achats','ð Achats'],['depannage','ð§ DÃ©pannage'],['maison','ð  Maison'],['immobilier','ðï¸ Immobilier'],['beaute','ð BeautÃ©/Coiffure'],['cours','ð Cours/RÃ©pÃ©titeur'],['electricite','â¡ ÃlectricitÃ©'],['plomberie','ð° Plomberie'],['petits-boulots','ð¼ Petits boulots'],['autres','ð¢ Autres']];
+function svcLabel(c){ const f=SVC_CATS.find(x=>x[0]===c); return f?f[1]:''; }
+function esc2(s){ return String(s||'').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function toggleServices() {
+  const p = document.getElementById('servicesPanel');
+  const visible = p.style.display === 'block';
+  p.style.display = visible ? 'none' : 'block';
+  if (!visible) { svcRenderCats(); svcLoad(''); p.scrollIntoView({behavior:'smooth', block:'nearest'}); }
+}
+function svcRenderCats(){
+  document.getElementById('svcCats').innerHTML =
+    '<button class="svc-chip active" onclick="svcPick(this,\'\')">Tous</button>' +
+    SVC_CATS.map(c=>`<button class="svc-chip" onclick="svcPick(this,'${c[0]}')">${c[1]}</button>`).join('');
+}
+function svcPick(btn,c){ document.querySelectorAll('.svc-chip').forEach(x=>x.classList.remove('active')); btn.classList.add('active'); svcLoad(c); }
+async function svcLoad(cat){
+  const list=document.getElementById('svcList');
+  list.innerHTML='<div style="text-align:center;color:var(--text3);font-size:13px;padding:14px">â³ Chargementâ¦</div>';
+  try{
+    const r=await fetch(CLOUD+'/api/services'+(cat?('?categorie='+cat):'')).then(r=>r.json());
+    const s=r.services||[];
+    if(!s.length){ list.innerHTML='<div style="text-align:center;color:var(--text3);font-size:13px;padding:14px">Aucun service ici pour le moment.</div>'; return; }
+    list.innerHTML=s.map(x=>`<div style="background:var(--blue-pale);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px">
+      <div style="font-weight:700;color:var(--text)">${esc2(x.nom)} <span style="font-size:11px;color:var(--text2);font-weight:400">${svcLabel(x.categorie)}</span></div>
+      ${x.adresse?`<div style="font-size:12px;color:var(--text2)">ð ${esc2(x.adresse)}</div>`:''}
+      ${x.description?`<div style="font-size:12px;color:var(--text);margin-top:2px">${esc2(x.description)}</div>`:''}
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <a href="tel:${esc2(x.telephone)}" class="btn btn-primary" style="flex:1;margin:0;padding:9px;text-decoration:none">ð Appeler</a>
+        ${x.whatsapp?`<a href="https://wa.me/${esc2(x.whatsapp).replace(/[^0-9]/g,'')}" class="btn btn-outline" style="flex:0 0 auto;margin:0;padding:9px 13px;text-decoration:none">ð¬</a>`:''}
+      </div></div>`).join('');
+  }catch(e){ list.innerHTML='<div style="text-align:center;color:var(--red);font-size:13px;padding:14px">Service indisponible.</div>'; }
+}
+function svcShowInscription(){
+  const f=document.getElementById('svcForm');
+  if(f.style.display==='block'){ f.style.display='none'; return; }
+  f.style.display='block';
+  f.innerHTML=`<div style="font-weight:700;margin-bottom:8px;color:var(--text)">â Inscrire mon service</div>
+    <div id="svcMsg"></div>
+    <select id="si-cat" style="margin-bottom:8px">${SVC_CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select>
+    <input id="si-nom" placeholder="Nom (ex: Kossi Moto)" style="margin-bottom:8px">
+    <input id="si-tel" type="tel" placeholder="TÃ©lÃ©phone" style="margin-bottom:8px">
+    <input id="si-wa" type="tel" placeholder="WhatsApp (optionnel)" style="margin-bottom:8px">
+    <input id="si-adr" placeholder="Quartier / adresse" style="margin-bottom:8px">
+    <input id="si-desc" placeholder="Ce que tu proposes" style="margin-bottom:8px">
+    <button class="btn btn-success" style="width:100%" onclick="svcInscrire()">Envoyer mon inscription</button>
+    <div style="font-size:11px;color:var(--text3);margin-top:6px">Visible aprÃ¨s validation par le gÃ©rant du WiFi.</div>`;
+}
+async function svcInscrire(){
+  const g=id=>document.getElementById(id).value.trim();
+  const body={ categorie:document.getElementById('si-cat').value, nom:g('si-nom'), telephone:g('si-tel'), whatsapp:g('si-wa'), adresse:g('si-adr'), description:g('si-desc') };
+  const msg=document.getElementById('svcMsg');
+  if(!body.nom||!body.telephone){ msg.innerHTML='<div class="msg-box msg-error" style="display:block">Nom et tÃ©lÃ©phone obligatoires.</div>'; return; }
+  msg.innerHTML='<div class="msg-box msg-wait" style="display:block">â³ Envoiâ¦</div>';
+  try{
+    const r=await fetch(CLOUD+'/api/service-inscription',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());
+    msg.innerHTML='<div class="msg-box '+(r.ok?'msg-ok':'msg-error')+'" style="display:block">'+(r.message||'')+'</div>';
+    if(r.ok){ ['si-nom','si-tel','si-wa','si-adr','si-desc'].forEach(k=>document.getElementById(k).value=''); }
+  }catch(e){ msg.innerHTML='<div class="msg-box msg-error" style="display:block">Erreur, rÃ©essaie.</div>'; }
+}
+
+/* ---- MSG ---- */
+function setMsg(id, html, type) {
+  const el = document.getElementById(id);
+  el.className = 'msg-box msg-' + type;
+  el.innerHTML = html;
+  el.style.display = 'block';
+}
+
+/* ---- CALCUL EXPIRATION ---- */
+function calcExpiration(profile) {
+  const now  = new Date();
+  const exp  = new Date();
+  const p    = String(profile || '').toUpperCase();
+  if      (p.includes('5H'))  exp.setHours(exp.getHours() + 5);
+  else if (p.includes('24H')) exp.setHours(exp.getHours() + 24);
+  else if (p.includes('72H')) exp.setHours(exp.getHours() + 72);
+  else                        exp.setHours(exp.getHours() + 24);
+  return { activation: now.toLocaleString('fr-FR'), expiration: exp.toLocaleString('fr-FR') };
+}
+
+/* ---- ZERO TICKET (panier) ---- */
+const ZT_PRIX = { '100 FCFA':100, '200 FCFA':200, '500 FCFA':500 };
+const ztQ = { '100 FCFA':0, '200 FCFA':0, '500 FCFA':0 };
+function ztQty(type, d) {
+  ztQ[type] = Math.max(0, Math.min(20, (ztQ[type]||0) + d));
+  document.getElementById('zq-' + ZT_PRIX[type]).textContent = ztQ[type];
+  let n=0, f=0; for (const t in ztQ) { n += ztQ[t]; f += ztQ[t]*ZT_PRIX[t]; }
+  document.getElementById('zTotal').textContent = 'Total : ' + n + ' ticket' + (n>1?'s':'') + ' Â· ' + f + ' FCFA';
+}
+async function envoyerZeroTicket() {
+  const tel  = document.getElementById('zTel').value.trim();
+  const code = document.getElementById('zCode').value.trim().toUpperCase();
+  const email = document.getElementById('zEmail').value.trim();
+  window._fidTel = tel;
+  const btn  = document.getElementById('btnZero');
+  const panier = Object.keys(ztQ).filter(t=>ztQ[t]>0).map(t=>({ type:t, qty:ztQ[t] }));
+
+  if (!tel || !code) { setMsg('msgZero', 'â ï¸ Remplissez le numÃ©ro et le code vendeur', 'error'); return; }
+  if (!panier.length) { setMsg('msgZero', 'â ï¸ Choisissez au moins 1 ticket', 'error'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Envoi en cours...';
+  setMsg('msgZero', 'â³ Demande envoyÃ©e â En attente de validation vendeur...', 'wait');
+
+  try {
+    const res  = await fetch(CLOUD + '/demande-connexion', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ telephone: tel, codeVendeur: code, email, panier, typeTicket: panier[0].type, ipClient: '10.10.2.108', macClient: '28:92:00:E4:5A:16' })
+    });
+    const data = await res.json();
+
+    if (!data.success) {
+      setMsg('msgZero', 'â ' + (data.message || 'Erreur serveur'), 'error');
+      btn.disabled = false;
+      btn.innerHTML = 'â¡ Envoyer la demande';
+      return;
+    }
+
+    suivreDemande(data.requestId, btn);
+
+  } catch(e) {
+    setMsg('msgZero', 'â Serveur inaccessible â RÃ©essayez', 'error');
+    btn.disabled = false;
+    btn.innerHTML = 'â¡ Envoyer la demande';
+  }
+}
+
+/* ---- POLLING STATUT ---- */
+function suivreDemande(requestId, btn) {
+  const timer = setInterval(async () => {
+    try {
+      const res  = await fetch(CLOUD + '/api/statut-demande/' + requestId);
+      const data = await res.json();
+      if (!data.success) return;
+
+      if (data.statut === 'GENERE') {
+        clearInterval(timer);
+        btn.disabled = false;
+        btn.innerHTML = 'â¡ Envoyer la demande';
+
+        // Liste de tickets (panier) ou ticket unique (rÃ©tro-compat)
+        const list = (data.tickets && data.tickets.length)
+          ? data.tickets
+          : [{ username: data.username, password: data.password, profile: data.profile }];
+        list.forEach(t => addTicket({ username: t.username, password: t.password, profile: t.profile, prix: t.prix }));
+
+        // PrÃ©-remplit le 1er ticket
+        document.getElementById('loginUsername').value = list[0].username;
+        document.getElementById('loginPassword').value = list[0].password;
+
+        setMsg('msgZero',
+          '<div style="text-align:center"><div style="font-size:22px;margin-bottom:6px">ð</div>' +
+          '<div style="font-weight:700;font-size:14px;color:#007A35;margin-bottom:10px">' + list.length + ' ticket' + (list.length>1?'s':'') + ' gÃ©nÃ©rÃ©' + (list.length>1?'s':'') + ' !</div></div>' +
+          list.map(ticketCardHtml).join('') +
+          '<button class="btn btn-outline" style="margin-top:6px" onclick="mesTickets()">Voir tous mes tickets</button>',
+          'ok'
+        );
+        fidShowStatut(window._fidTel);
+      }
+    } catch(e) {}
+  }, 3000);
+}
+
+/* ---- FIDÃLITÃ : statut client (Bronze/Argent/Diamant) ---- */
+async function fidShowStatut(tel){
+  if(!tel) return;
+  try{
+    const r = await fetch(CLOUD + '/api/client/' + encodeURIComponent(tel)).then(r=>r.json());
+    if(!r || !r.ok) return;
+    const box = document.getElementById('msgZero'); if(!box) return;
+    const prog = r.prochain
+      ? ('Plus que <b>' + Number(r.reste).toLocaleString('fr-FR') + ' F</b> pour passer ' + (r.prochain==='ARGENT'?'ð¥ Argent':'ð Diamant'))
+      : 'Statut maximum atteint ð';
+    const offerts = r.tickets_offerts>0 ? ('<div style="margin-top:6px"><button class="btn btn-success" style="padding:8px;width:100%" onclick="reclamerCadeau(\'' + esc(tel) + '\',this)">ð RÃ©clamer ' + r.tickets_offerts + ' ticket(s) offert(s)</button></div>') : '';
+    const div = document.createElement('div');
+    div.className = 'msg-box msg-info'; div.style.display='block'; div.style.marginTop='8px';
+    div.innerHTML = '<div style="font-weight:700;font-size:15px">' + r.label + '</div>' +
+      '<div style="font-size:12px;margin-top:2px">' + r.nb + ' ticket(s) Â· cumul ' + Number(r.total).toLocaleString('fr-FR') + ' F</div>' +
+      '<div style="font-size:12px;margin-top:2px">' + prog + '</div>' + offerts;
+    box.parentNode.insertBefore(div, box.nextSibling);
+    // Tombola : participations + lot en jeu + gains Ã©ventuels
+    try{
+      const [act, g] = await Promise.all([
+        fetch(CLOUD + '/api/tombola/actuel').then(x=>x.json()),
+        fetch(CLOUD + '/api/tombola/gains/' + encodeURIComponent(tel)).then(x=>x.json())
+      ]);
+      let tb = 'ð° <b>' + (r.tombola||0) + '</b> participation(s) Ã  la tombola';
+      if (act && act.ouvert) tb += '<br>Lot en jeu : <b>' + (act.ouvert.lot||'') + '</b>';
+      if (g && g.gains && g.gains.length) tb += g.gains.map(function(x){
+        if (x.lot_type === 'WIFI') {
+          if (x.lot_reclame) return '<div style="margin-top:6px;color:#00A843">ð ' + x.lot + ' â dÃ©jÃ  rÃ©clamÃ© â</div>';
+          return '<div style="margin-top:6px"><div style="color:#C05500;font-weight:700">ð Tu as gagnÃ© : ' + x.lot + ' !</div>' +
+            '<button class="btn btn-success" style="padding:8px;width:100%;margin-top:4px" onclick="reclamerLot(\'' + esc(tel) + '\',\'' + esc(x.gagnant_code) + '\',this)">ð¶ RÃ©clamer mon ticket WiFi</button></div>';
+        }
+        return '<div style="margin-top:6px;color:#C05500;font-weight:600">ð GagnÃ© : ' + x.lot + ' â code <b>' + x.gagnant_code + '</b>' + (x.partenaire?(' (montre-le chez ' + x.partenaire + ')'):'') + '</div>';
+      }).join('');
+      const d2 = document.createElement('div'); d2.className='msg-box msg-info'; d2.style.display='block'; d2.style.marginTop='8px'; d2.innerHTML = tb;
+      div.parentNode.insertBefore(d2, div.nextSibling);
+    }catch(e){}
+  }catch(e){}
+}
+async function reclamerCadeau(tel, btn){
+  btn.disabled = true; const old = btn.textContent; btn.textContent = 'â³ GÃ©nÃ©rationâ¦';
+  try{
+    const r = await fetch(CLOUD + '/api/reclamer-ticket', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ telephone: tel }) }).then(r=>r.json());
+    if(r && r.ok){
+      addTicket({ username:r.username, password:r.password, profile: r.type||r.profile });
+      btn.outerHTML = '<div class="msg-box msg-ok" style="display:block">ð Ticket offert gÃ©nÃ©rÃ© ! <b>' + r.username + '</b> / <b>' + r.password + '</b><br>AjoutÃ© Ã  Â« Mes tickets Â». Connecte-toi avec.</div>';
+    } else { btn.disabled=false; btn.textContent=old; alert((r && r.message) || 'RÃ©essaie'); }
+  }catch(e){ btn.disabled=false; btn.textContent=old; alert('Connexion impossible â rÃ©essaie'); }
+}
+async function reclamerLot(tel, code, btn){
+  btn.disabled = true; const old = btn.textContent; btn.textContent = 'â³ GÃ©nÃ©rationâ¦';
+  try{
+    const r = await fetch(CLOUD + '/api/reclamer-lot', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ telephone: tel, code: code }) }).then(r=>r.json());
+    if(r && r.ok){
+      addTicket({ username:r.username, password:r.password, profile:r.profile });
+      btn.outerHTML = '<div class="msg-box msg-ok" style="display:block">ð Lot WiFi gÃ©nÃ©rÃ© ! <b>' + r.username + '</b> / <b>' + r.password + '</b><br>AjoutÃ© Ã  Â« Mes tickets Â».</div>';
+    } else { btn.disabled=false; btn.textContent=old; alert((r && r.message) || 'RÃ©essaie'); }
+  }catch(e){ btn.disabled=false; btn.textContent=old; alert('Connexion impossible â rÃ©essaie'); }
+}
+
+/* ---- MON COMPTE (OTP email) ---- */
+function monCompte(){
+  const p = document.getElementById('comptePanel');
+  const vis = p.style.display === 'block';
+  p.style.display = vis ? 'none' : 'block';
+  if(!vis){
+    if(window._fidTel && !document.getElementById('cpTel').value) document.getElementById('cpTel').value = window._fidTel;
+    document.getElementById('cpStep1').style.display='block';
+    document.getElementById('cpStep2').style.display='none';
+    document.getElementById('cpMsg').innerHTML=''; document.getElementById('cpResult').innerHTML='';
+    document.getElementById('cpProfil').innerHTML='';
+    p.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+}
+async function demanderCode(){
+  const tel = document.getElementById('cpTel').value.trim();
+  const emEl = document.getElementById('cpEmail');
+  const email = emEl ? emEl.value.trim() : '';
+  const msg = document.getElementById('cpMsg');
+  if(!tel){ msg.innerHTML='<div class="msg-box msg-error" style="display:block">Entre ton numÃ©ro.</div>'; return; }
+  msg.innerHTML='<div class="msg-box msg-wait" style="display:block">â³ Envoi du codeâ¦</div>';
+  try{
+    const r = await fetch(CLOUD + '/api/compte/code', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ telephone: tel, email: email }) }).then(x=>x.json());
+    if(r.ok){
+      msg.innerHTML='<div class="msg-box msg-ok" style="display:block">ð§ Code envoyÃ© Ã  ' + r.email + '. Saisis-le ci-dessous.</div>';
+      document.getElementById('cpStep2').style.display='block';
+    } else if(r.needEmail){
+      document.getElementById('cpEmailWrap').style.display='block';
+      msg.innerHTML='<div class="msg-box msg-info" style="display:block">' + (r.message||'Entre ton email.') + '</div>';
+    } else { msg.innerHTML='<div class="msg-box msg-error" style="display:block">' + (r.message||'Erreur') + '</div>'; }
+  }catch(e){ msg.innerHTML='<div class="msg-box msg-error" style="display:block">Connexion impossible.</div>'; }
+}
+async function validerCode(){
+  const tel = document.getElementById('cpTel').value.trim();
+  const code = document.getElementById('cpCode').value.trim();
+  const msg = document.getElementById('cpMsg');
+  if(!code){ msg.innerHTML='<div class="msg-box msg-error" style="display:block">Entre le code reÃ§u.</div>'; return; }
+  msg.innerHTML='<div class="msg-box msg-wait" style="display:block">â³ VÃ©rificationâ¦</div>';
+  try{
+    const r = await fetch(CLOUD + '/api/compte/verifier', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ telephone: tel, code: code }) }).then(x=>x.json());
+    if(r.ok){ msg.innerHTML=''; document.getElementById('cpStep1').style.display='none'; document.getElementById('cpStep2').style.display='none'; window._cpToken = r.token; renderProfil(r.profil||{}); chargerCompte(); }
+    else { msg.innerHTML='<div class="msg-box msg-error" style="display:block">' + (r.message||'Code invalide') + '</div>'; }
+  }catch(e){ msg.innerHTML='<div class="msg-box msg-error" style="display:block">Connexion impossible.</div>'; }
+}
+function renderProfil(p){
+  const v = function(s){ return String(s||'').replace(/"/g,'&quot;'); };
+  const manque = !(p.nom||p.prenom);
+  document.getElementById('cpProfil').innerHTML =
+    '<div class="card" style="padding:14px">' +
+    '<div style="font-weight:700;margin-bottom:8px">ð Mes informations' + (manque?' <span style="font-weight:400;color:var(--text3);font-size:12px">(complÃ¨te ton profil)</span>':'') + '</div>' +
+    '<div class="input-wrap"><span class="input-icon">ð§</span><input id="cpNom" placeholder="Nom" value="'+v(p.nom)+'" autocomplete="off"></div>' +
+    '<div class="input-wrap"><span class="input-icon">âï¸</span><input id="cpPrenom" placeholder="PrÃ©nom(s)" value="'+v(p.prenom)+'" autocomplete="off"></div>' +
+    '<div class="input-wrap"><span class="input-icon">ð</span><input id="cpQuartier" placeholder="Quartier / zone" value="'+v(p.quartier)+'" autocomplete="off"></div>' +
+    '<div class="input-wrap"><span class="input-icon">ð§</span><input id="cpEmail2" type="email" placeholder="Email" value="'+v(p.email)+'" autocomplete="off"></div>' +
+    '<button class="btn btn-primary" style="margin-top:8px;width:100%" onclick="saveProfil(this)">ð¾ Enregistrer</button>' +
+    '<div id="cpProfilMsg" style="margin-top:6px"></div>' +
+    '</div>';
+}
+async function saveProfil(btn){
+  const tel = document.getElementById('cpTel').value.trim();
+  const body = { telephone: tel, token: window._cpToken,
+    nom: document.getElementById('cpNom').value.trim(),
+    prenom: document.getElementById('cpPrenom').value.trim(),
+    quartier: document.getElementById('cpQuartier').value.trim(),
+    email: document.getElementById('cpEmail2').value.trim() };
+  const m = document.getElementById('cpProfilMsg');
+  btn.disabled = true; m.innerHTML = '<div class="msg-box msg-wait" style="display:block">â³ Enregistrementâ¦</div>';
+  try{
+    const r = await fetch(CLOUD + '/api/compte/profil', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(x=>x.json());
+    if(r.ok) m.innerHTML = '<div class="msg-box msg-ok" style="display:block">â Infos enregistrÃ©es</div>';
+    else m.innerHTML = '<div class="msg-box msg-error" style="display:block">' + (r.message||'Erreur') + '</div>';
+  }catch(e){ m.innerHTML = '<div class="msg-box msg-error" style="display:block">Connexion impossible.</div>'; }
+  btn.disabled = false;
+}
+async function chargerCompte(){
+  const tel = document.getElementById('cpTel').value.trim();
+  const out = document.getElementById('cpResult');
+  if(!tel){ out.innerHTML = '<div class="msg-box msg-error" style="display:block">Entre ton numÃ©ro.</div>'; return; }
+  out.innerHTML = '<div style="text-align:center;color:var(--text3);padding:12px">â³ Chargementâ¦</div>';
+  try{
+    const [r, g] = await Promise.all([
+      fetch(CLOUD + '/api/client/' + encodeURIComponent(tel)).then(x=>x.json()),
+      fetch(CLOUD + '/api/tombola/gains/' + encodeURIComponent(tel)).then(x=>x.json()).catch(()=>({gains:[]}))
+    ]);
+    if(!r || !r.ok){ out.innerHTML = '<div class="msg-box msg-error" style="display:block">Compte introuvable.</div>'; return; }
+    const prog = r.prochain ? ('Plus que <b>' + Number(r.reste).toLocaleString('fr-FR') + ' F</b> pour ' + (r.prochain==='ARGENT'?'ð¥ Argent':'ð Diamant')) : 'Statut maximum atteint ð';
+    let html = '<div class="ticket-card">' +
+      '<div style="font-size:20px;font-weight:800">' + r.label + '</div>' +
+      '<div style="font-size:12px;margin-top:4px;opacity:.85">' + r.nb + ' ticket(s) Â· cumul ' + Number(r.total).toLocaleString('fr-FR') + ' F</div>' +
+      '<div style="font-size:12px;margin-top:2px;opacity:.85">' + prog + '</div>' +
+      '<div style="font-size:12px;margin-top:6px">ð° ' + (r.tombola||0) + ' participation(s) tombola</div>' +
+      '</div>';
+    if(r.tickets_offerts>0) html += '<button class="btn btn-success" style="margin-top:10px;width:100%" onclick="reclamerCadeau(\'' + esc(tel) + '\',this)">ð RÃ©clamer ' + r.tickets_offerts + ' ticket(s) offert(s)</button>';
+    if(g && g.gains && g.gains.length){
+      html += '<div style="font-weight:700;margin-top:12px;color:var(--text)">ð Mes gains</div>' + g.gains.map(function(x){
+        if(x.lot_type==='WIFI'){
+          if(x.lot_reclame) return '<div style="margin-top:6px;color:#00A843">' + x.lot + ' â rÃ©clamÃ© â</div>';
+          return '<div style="margin-top:6px"><div style="color:#C05500;font-weight:700">' + x.lot + '</div><button class="btn btn-success" style="padding:8px;width:100%;margin-top:4px" onclick="reclamerLot(\'' + esc(tel) + '\',\'' + esc(x.gagnant_code) + '\',this)">ð¶ RÃ©clamer mon ticket WiFi</button></div>';
+        }
+        return '<div style="margin-top:6px;color:#C05500;font-weight:600">' + x.lot + ' â code <b>' + x.gagnant_code + '</b>' + (x.partenaire?(' (chez ' + x.partenaire + ')'):'') + '</div>';
+      }).join('');
+    }
+    html += '<button class="btn btn-outline" style="margin-top:10px;width:100%" onclick="mesTickets()">ð« Voir mes tickets</button>';
+    out.innerHTML = html;
+  }catch(e){ out.innerHTML = '<div class="msg-box msg-error" style="display:block">Connexion impossible â rÃ©essaie.</div>'; }
+}
+
+/* ---- CONNEXION AUTO ---- */
+function connexionAutoTicket() {
+  const raw = localStorage.getItem('dernierTicketMZONE');
+  if (!raw) { alert('Aucun ticket enregistrÃ©'); return; }
+  const t = JSON.parse(raw);
+  if (!t.dateActivation) {
+    const d = calcExpiration(t.profile);
+    t.dateActivation = d.activation;
+    t.dateExpiration = d.expiration;
+    localStorage.setItem('dernierTicketMZONE', JSON.stringify(t));
+  }
+  switchTab('classique', null);
+  document.getElementById('loginUsername').value = t.username;
+  document.getElementById('loginPassword').value = t.password;
+  setTimeout(() => {
+    document.forms['login'].dst.value = API_BASE + '/alogin';
+    document.forms['login'].submit();
+  }, 600);
+}
+
+/* ---- MES TICKETS (portefeuille local) ---- */
+function esc(s){ return String(s||'').replace(/'/g,"\\'"); }
+function connecterTicket(u,p){
+  switchTab('classique', null);
+  document.getElementById('loginUsername').value = u;
+  document.getElementById('loginPassword').value = p;
+  localStorage.setItem('dernierTicketMZONE', JSON.stringify({username:u,password:p}));
+  roamingSave({username:u,password:p});
+  setTimeout(()=>{ document.forms['login'].dst.value = API_BASE + '/alogin'; document.forms['login'].submit(); }, 400);
+}
+function partagerTicket(u,p,prof){
+  const txt = 'ð« Ticket MZONE WiFi\nIdentifiant : ' + u + '\nMot de passe : ' + p + (prof?('\nForfait : '+prof):'');
+  if (navigator.share) { navigator.share({ title:'Ticket MZONE WiFi', text: txt }).catch(()=>{}); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function(){ alert('â Identifiants copiÃ©s ! Colle-les Ã  ton ami (WhatsApp, SMSâ¦).'); },
+                                           function(){ prompt('Copie les identifiants :', txt); });
+  } else { prompt('Copie les identifiants :', txt); }
+}
+function ticketCardHtml(t){
+  return '<div class="ticket-card" style="margin-bottom:10px">' +
+    '<div style="font-size:11px;opacity:.5;margin-bottom:4px">MZONE WIFI â TICKET' + (t.profile?' Â· '+t.profile:'') + '</div>' +
+    '<div class="ticket-code">' + t.username + '</div>' +
+    '<div class="ticket-row"><span class="ticket-key">Mot de passe</span><span class="ticket-val" style="font-family:\'Space Mono\',monospace;color:#00C6FF">' + (t.password||'â') + '</span></div>' +
+    (t.date?'<div class="ticket-row"><span class="ticket-key">Obtenu</span><span class="ticket-val" style="font-size:11px">' + t.date + '</span></div>':'') +
+    '<div style="display:flex;gap:8px;margin-top:10px">' +
+      '<button class="btn btn-primary" style="flex:1;margin:0" onclick="connecterTicket(\'' + esc(t.username) + '\',\'' + esc(t.password) + '\')">Se connecter â</button>' +
+      '<button style="flex:0 0 auto;margin:0;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-weight:700;cursor:pointer" onclick="partagerTicket(\'' + esc(t.username) + '\',\'' + esc(t.password) + '\',\'' + esc(t.profile) + '\')">ð¤</button>' +
+    '</div>' +
+    '</div>';
+}
+function mesTickets(){
+  const w = getWallet().slice().reverse();
+  const display = document.getElementById('ticketDisplay');
+  display.style.display = 'block';
+  if(!w.length){
+    display.innerHTML = '<div class="card" style="padding:18px;text-align:center;color:var(--text2)">Aucun ticket enregistrÃ© sur ce tÃ©lÃ©phone.</div>';
+    display.scrollIntoView({ behavior:'smooth', block:'nearest' }); return;
+  }
+  display.innerHTML =
+    '<div style="padding:4px 0 8px">' +
+    '<div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px;text-align:center">ð« Mes tickets (' + w.length + ')</div>' +
+    w.map(ticketCardHtml).join('') + '</div>';
+  display.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function revoirDernierTicket(){ mesTickets(); } // alias (boutons existants)
+
+/* ---- LOGIN CLASSIQUE ---- */
+function onLogin() {
+  const u = document.getElementById('loginUsername').value;
+  const p = document.getElementById('loginPassword').value;
+  if (!u || !p) { alert('Remplissez username et mot de passe'); return false; }
+  addTicket({ username: u, password: p, profile: 'TICKET CLASSIQUE' });
+  document.forms['login'].dst.value = API_BASE + '/alogin';
+  return true;
+}
+
+/* ---- MOBILE MONEY ---- */
+const PAY_TOKENS = {
+  '100': '4f2d9ed0-4758-43ad-b74a-631afddc39ad',
+  '200': 'a996ae0b-16c9-4a7c-b953-2d07a9572567',
+  '500': '2f0b52c2-a04d-4ae9-ae08-5abd445f25c8'
+};
+
+function payerTicket(montant) {
+  const token = PAY_TOKENS[montant];
+  if (token) window.location = 'https://www.filanodev.com/api/v1/cyber/payticket?token=' + token;
+}
+
+function recupererTicket() {
+  window.location = 'https://filanodev.com/cyber/v1/getticket';
+}
+
+/* ---- CHATBOT ASSISTANT ---- */
+let chatHist = [];
+function chatToggle(){
+  const b = document.getElementById('chatBox');
+  b.classList.toggle('open');
+  if (b.classList.contains('open')) {
+    if (!chatHist.length) chatPush('bot', "Bonjour ð Je suis l'assistant MZONE WiFi. Je peux t'aider pour la connexion, les forfaits, le paiement, tes tickets, les radiosâ¦ Que veux-tu ?");
+    setTimeout(function(){ const i=document.getElementById('chatInput'); if(i) i.focus(); }, 120);
+  }
+}
+function chatPush(who, txt){
+  const m = document.getElementById('chatMsgs');
+  const d = document.createElement('div');
+  d.className = 'cmsg ' + (who==='me'?'me':'bot');
+  d.textContent = txt;
+  m.appendChild(d); m.scrollTop = m.scrollHeight;
+  return d;
+}
+async function chatSend(){
+  const i = document.getElementById('chatInput');
+  const msg = i.value.trim(); if(!msg) return;
+  i.value = '';
+  chatPush('me', msg); chatHist.push({ role:'user', content:msg });
+  const wait = chatPush('bot', 'â¦');
+  try {
+    const r = await fetch(CLOUD + '/api/chat', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ message: msg, history: chatHist.slice(-6) })
+    }).then(r=>r.json());
+    wait.textContent = (r && r.reply) ? r.reply : "DÃ©solÃ©, rÃ©essaie.";
+    chatHist.push({ role:'assistant', content: (r && r.reply) || '' });
+  } catch(e) { wait.textContent = "Connexion impossible. RÃ©essaie, ou demande Ã  un vendeur."; }
+}
+
+/* Roaming : au chargement, propose une reconnexion auto si un ticket valide est mÃ©morisÃ© */
+try{ roamingCheck(); }catch(e){}
+</script>
+
+<button class="chat-fab" id="chatFab" onclick="chatToggle()">ð¬</button>
+<div class="chat-box" id="chatBox">
+  <div class="chat-head"><span>ð¬ Assistant MZONE</span><span style="cursor:pointer;font-size:16px" onclick="chatToggle()">â</span></div>
+  <div class="chat-msgs" id="chatMsgs"></div>
+  <div class="chat-in">
+    <input id="chatInput" placeholder="Pose ta questionâ¦" autocomplete="off" onkeydown="if(event.key==='Enter')chatSend()">
+    <button onclick="chatSend()">â¤</button>
+  </div>
+</div>
+
+</body>
+</html>
