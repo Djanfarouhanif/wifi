@@ -71,7 +71,7 @@ MAC_LIST = [
     "28:92:00:E4:5A:16",
 ]
 
-POLL_EVERY = 5   # secondes entre deux vérifications d'état
+POLL_EVERY = 3   # secondes entre deux vérifications d'état (détection rapide du redirect)
 
 # ── Changement RÉEL du MAC de la carte WiFi (mode --real-mac, admin requis) ──
 WIFI_ADAPTER = "Wi-Fi"          # nom Get-NetAdapter
@@ -96,20 +96,38 @@ def build_login_url(mac, trial=False):
             f"&username={quote(user)}&password={quote(PASSWORD)}")
 
 
-def login(session, mac, debug=False, trial=False):
-    """Envoie la requête de login pour un MAC. Retourne (envoyé, texte)."""
-    url = build_login_url(mac, trial=trial)
+def do_login(session, username, debug=False):
+    """Envoie un login avec un username EXACT. Retourne un texte de statut."""
+    url = (f"{LOGIN_BASE}?dst={quote(DST, safe='')}"
+           f"&username={quote(username)}&password={quote(PASSWORD)}")
     try:
         r = session.get(url, timeout=10, allow_redirects=True)
     except requests.RequestException as e:
-        return False, f"ERREUR requête: {e}"
+        return f"ERREUR: {e}"
     if debug:
         chain = " -> ".join(str(h.status_code) for h in r.history) or "(aucune)"
-        snippet = (r.text or "")[:400].replace("\n", " ")
-        print(f"    ── DEBUG login ── URL finale: {r.url}")
-        print(f"       redirections: {chain}  HTTP {r.status_code}")
-        print(f"       corps(400c): {snippet}")
-    return True, f"HTTP {r.status_code}"
+        print(f"       ── login user={username} -> HTTP {r.status_code} "
+              f"(redir {chain}) final={r.url}")
+    return f"HTTP {r.status_code}"
+
+
+def connect_with_variants(session, mac, use_trial, debug=False):
+    """Essaie plusieurs formes de username jusqu'à avoir un VRAI accès Internet.
+
+    Retourne (connecté, username_qui_marche, message).
+    """
+    variants = [TRIAL_PREFIX + mac, mac] if use_trial else [mac]
+    last = ""
+    for uv in variants:
+        print(f"    → essai login username={uv}")
+        do_login(session, uv, debug=debug)
+        for _ in range(2):                 # laisse le portail réagir
+            connected, cmsg = is_connected(session, debug=debug)
+            last = cmsg
+            if connected:
+                return True, uv, cmsg
+            time.sleep(2)
+    return False, None, last
 
 
 def is_connected(session, debug=False):
@@ -414,6 +432,29 @@ def change_real_mac(mac):
     return True, actual, f"MAC={actual} | {ipmsg}"
 
 
+# ═══ Anti-popup navigateur : sonde de portail captif Windows (NCSI) ═══
+PROBING_KEY = r"HKLM:\SYSTEM\CurrentControlSet\Services\NlaSvc\Parameters\Internet"
+
+
+def set_active_probing(value):
+    """0 = Windows n'ouvre plus la page de login tout seul ; 1 = comportement normal."""
+    return _ps(f"Set-ItemProperty -Path '{PROBING_KEY}' -Name EnableActiveProbing "
+               f"-Value {value} -Type DWord")
+
+
+def kill_portal_popup():
+    if not is_admin():
+        print(f"{RED}✋ --kill-popup exige un PowerShell EN ADMINISTRATEUR.{RESET}")
+        return False
+    rc, _, err = set_active_probing(0)
+    if rc == 0:
+        print(f"{GREEN}✓ Windows n'ouvrira plus la page de login automatiquement.{RESET}")
+        print(f"  (pour réactiver plus tard : EnableActiveProbing = 1)")
+        return True
+    print(f"{RED}✗ échec: {err}{RESET}")
+    return False
+
+
 def run_api_action(action, mac):
     if action != "list" and not mac:
         print("Cette action nécessite --mac AA:BB:CC:DD:EE:FF", file=sys.stderr)
@@ -449,7 +490,25 @@ def main():
     ap.add_argument("--trial", action="store_true",
                     help="clique 'Gratuit' automatiquement : login avec username=T-<MAC> "
                          "(essai gratuit MikroTik)")
+    ap.add_argument("--kill-popup", action="store_true",
+                    help="empêche Windows d'ouvrir la page de login tout seul "
+                         "(désactive la sonde NCSI, admin requis)")
+    ap.add_argument("--restore-popup", action="store_true",
+                    help="réactive la sonde Windows (EnableActiveProbing=1) puis sort")
     args = ap.parse_args()
+
+    # Réactivation de la sonde Windows puis sortie.
+    if args.restore_popup:
+        if not is_admin():
+            print(f"{RED}✋ admin requis.{RESET}"); return 1
+        rc, _, err = set_active_probing(1)
+        print(f"{GREEN}✓ sonde Windows réactivée.{RESET}" if rc == 0
+              else f"{RED}✗ {err}{RESET}")
+        return 0
+
+    # Anti-popup navigateur.
+    if args.kill_popup:
+        kill_portal_popup()
 
     # Mode action API ponctuelle : on exécute et on sort.
     if args.api_action:
@@ -499,22 +558,15 @@ def main():
                         time.sleep(args.delay)
                         continue
                     print(f"    {GREEN}✓ {mmsg}{RESET}")
-                if args.trial:
-                    print(f"    🎟️  clic 'Gratuit' -> username=T-{mac}")
-                login(session, mac, debug=args.debug, trial=args.trial)
-                connected, cmsg = False, ""
-                for _try in range(3):          # laisse le portail réagir
-                    connected, cmsg = is_connected(session, debug=args.debug)
-                    if connected:
-                        break
-                    time.sleep(2)
+                connected, good_user, cmsg = connect_with_variants(
+                    session, mac, use_trial=args.trial, debug=args.debug)
                 if not connected:
                     # PAS connecté -> rouge, on passe au MAC suivant.
                     print(f"    {RED}❌ PAS connecté avec {mac} — {cmsg}{RESET}")
                     time.sleep(args.delay)
                     continue
                 # Connecté -> vert.
-                print(f"    {GREEN}✅ CONNECTÉ avec {mac} — {cmsg}{RESET}")
+                print(f"    {GREEN}✅ CONNECTÉ (username={good_user}) — {cmsg}{RESET}")
                 detector(session, mac, args.seconds)   # on "consomme" la session
                 if api:                                 # bascule réseau réelle
                     try:
