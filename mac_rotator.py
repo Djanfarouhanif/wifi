@@ -35,6 +35,25 @@ import requests
 os.system("")  # active les codes ANSI sous Windows
 RED, GREEN, YELLOW, RESET = "\033[91m", "\033[92m", "\033[93m", "\033[0m"
 
+# ── LOG horodaté : console (avec couleurs) + fichier (ANSI retiré) ──
+LOG_FILE = "mac_rotator.log"
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+_log_fh = None
+
+
+def log(msg=""):
+    """Affiche + écrit une ligne horodatée dans mac_rotator.log (sans ANSI)."""
+    global _log_fh
+    print(msg)
+    try:
+        if _log_fh is None:
+            _log_fh = open(LOG_FILE, "a", encoding="utf-8")
+        _log_fh.write(time.strftime("%Y-%m-%d %H:%M:%S ")
+                      + _ANSI_RE.sub("", str(msg)) + "\n")
+        _log_fh.flush()
+    except Exception:
+        pass
+
 #  onclick="window.location='http://mzone.login/login?dst=http://www.msftconnecttest.com/redirect&username=T-28:92:00:E4:5A:16&password='"
 # ─────────────────────────── CONFIGURATION ───────────────────────────
 LOGIN_BASE = "http://mzone.login/login"          # endpoint de login du portail
@@ -56,6 +75,8 @@ PROBE_BLOCKED_KEYWORDS = ["login", "connexion", "expir", "quota", "limit"]  # ->
 # UNIQUEMENT si l'accès est réellement ouvert ; sinon le portail redirige.
 CONNECT_TEST_URL      = "http://www.msftconnecttest.com/connecttest.txt"
 CONNECT_TEST_EXPECTED = "microsoft connect test"
+# Codes de redirection du portail captif (constante unique).
+REDIRECT_CODES = (301, 302, 303, 307, 308)
 
 # Page de statut du hotspot MikroTik (temps/quota restants de la session).
 STATUS_URL = "http://10.10.0.1/status"
@@ -76,8 +97,10 @@ POLL_EVERY = 3   # secondes entre deux vérifications d'état (détection rapide
 # ── Changement RÉEL du MAC de la carte WiFi (mode --real-mac, admin requis) ──
 WIFI_ADAPTER = "Wi-Fi"          # nom Get-NetAdapter
 WIFI_SSID    = "ZARMAN 6G"      # SSID à rejoindre après changement
-REG_KEY = (r"HKLM:\SYSTEM\CurrentControlSet\Control\Class"
-           r"\{4d36e972-e325-11ce-bfc1-08002be10318}\0011")  # clé de l'AX211
+# La sous-clé registre de la carte est résolue dynamiquement (voir resolve_reg_key)
+# à partir de son InterfaceGuid — plus fiable qu'un index figé (\0011).
+NET_CLASS = (r"HKLM:\SYSTEM\CurrentControlSet\Control\Class"
+             r"\{4d36e972-e325-11ce-bfc1-08002be10318}")
 LINK_TIMEOUT = 25               # s max pour retrouver le lien WiFi
 # ──────────────────────────────────────────────────────────────────────
 
@@ -89,25 +112,23 @@ def rand_mac():
     return ":".join(f"{x:02X}" for x in b)
 
 
-def build_login_url(mac, trial=False):
-    # Essai gratuit -> username = T-<MAC> (clic sur "Gratuit").
-    user = (TRIAL_PREFIX + mac) if trial else mac
+def _login_url(username):
+    """Construit l'URL de login pour un username exact (source unique)."""
     return (f"{LOGIN_BASE}?dst={quote(DST, safe='')}"
-            f"&username={quote(user)}&password={quote(PASSWORD)}")
+            f"&username={quote(username)}&password={quote(PASSWORD)}")
 
 
 def do_login(session, username, debug=False):
     """Envoie un login avec un username EXACT. Retourne un texte de statut."""
-    url = (f"{LOGIN_BASE}?dst={quote(DST, safe='')}"
-           f"&username={quote(username)}&password={quote(PASSWORD)}")
+    url = _login_url(username)
     try:
         r = session.get(url, timeout=10, allow_redirects=True)
     except requests.RequestException as e:
         return f"ERREUR: {e}"
     if debug:
         chain = " -> ".join(str(h.status_code) for h in r.history) or "(aucune)"
-        print(f"       ── login user={username} -> HTTP {r.status_code} "
-              f"(redir {chain}) final={r.url}")
+        log(f"       ── login user={username} -> HTTP {r.status_code} "
+            f"(redir {chain}) final={r.url}")
     return f"HTTP {r.status_code}"
 
 
@@ -119,7 +140,7 @@ def connect_with_variants(session, mac, use_trial, debug=False):
     variants = [TRIAL_PREFIX + mac, mac] if use_trial else [mac]
     last = ""
     for uv in variants:
-        print(f"    → essai login username={uv}")
+        log(f"    → essai login username={uv}")
         do_login(session, uv, debug=debug)
         for _ in range(2):                 # laisse le portail réagir
             connected, cmsg = is_connected(session, debug=debug)
@@ -138,11 +159,11 @@ def is_connected(session, debug=False):
         return False, f"injoignable ({e.__class__.__name__})"
     body = (r.text or "").lower()
     if debug:
-        print(f"    ── DEBUG test ── HTTP {r.status_code} "
-              f"loc={r.headers.get('Location','-')} corps='{body[:40]}'")
+        log(f"    ── DEBUG test ── HTTP {r.status_code} "
+            f"loc={r.headers.get('Location','-')} corps='{body[:40]}'")
     if r.status_code == 200 and CONNECT_TEST_EXPECTED in body:
         return True, "Internet OK"
-    if r.status_code in (301, 302, 303, 307):
+    if r.status_code in REDIRECT_CODES:
         return False, f"redirigé vers le portail ({r.headers.get('Location','?')})"
     return False, f"HTTP {r.status_code} (pas d'accès)"
 
@@ -150,55 +171,65 @@ def is_connected(session, debug=False):
 # ── Détecteurs de "session terminée / limitée" ──────────────────────────
 
 def wait_duration(session, mac, seconds):
-    """Reste sur ce MAC un temps fixe, puis considère la limite atteinte."""
-    print(f"    ⏳ session simulée {seconds}s...")
-    time.sleep(seconds)
+    """Minuteur : reste sur ce MAC jusqu'à `seconds`, mais sort plus tôt si
+    l'accès Internet tombe avant (durée réelle non faussée)."""
+    log(f"    ⏳ session (max {seconds}s)...")
+    waited = 0
+    while waited < seconds:
+        step = min(POLL_EVERY, seconds - waited)
+        time.sleep(step)
+        waited += step
+        connected, cmsg = is_connected(session)
+        if not connected:
+            log(f"    🔴 accès coupé avant la fin ({cmsg}) -> rotation MAC")
+            return True
     return True  # -> on tourne au MAC suivant
 
 
 def wait_probe(session, mac, _):
-    """Vérifie périodiquement si l'accès internet est encore ouvert."""
+    """Reste connecté jusqu'à coupure réelle. La vérité terrain (is_connected)
+    décide ; PROBE_URL n'est qu'un complément best-effort."""
     while True:
         time.sleep(POLL_EVERY)
+        # 1) vérité terrain : ai-je encore un vrai accès Internet ?
+        connected, cmsg = is_connected(session)
+        if not connected:
+            log(f"    🔴 probe: accès coupé ({cmsg}) -> limité")
+            return True
+        # 2) complément best-effort sur PROBE_URL (URL interne, non décisive)
         try:
             r = session.get(PROBE_URL, timeout=8, allow_redirects=True)
             body = (r.text or "").lower()
         except requests.RequestException:
-            print("    🔴 probe: injoignable -> considéré bloqué")
-            return True
+            log(f"    🟢 probe: Internet OK ({cmsg}), PROBE_URL injoignable")
+            continue
         if PROBE_OK_KEYWORDS and any(k in body for k in PROBE_OK_KEYWORDS):
-            print("    🟢 probe: session active")
+            log("    🟢 probe: session active (mot-clé OK)")
             continue
         if any(k in body for k in PROBE_BLOCKED_KEYWORDS):
-            print("    🔴 probe: page de login détectée -> limité")
+            log("    🔴 probe: page de login détectée -> limité")
             return True
-        print(f"    🟢 probe: HTTP {r.status_code}, session active")
+        log(f"    🟢 probe: session active ({cmsg})")
 
 
 def wait_api(session, mac, _):
     """Interroge le MikroTik : rotation quand le MAC n'est plus actif dans le hotspot."""
     try:
-        import routeros_api
+        pool, api = _connect()
     except ImportError:
         print("    ⚠️  pip install routeros_api requis pour --mode api")
         return True
-    pool = routeros_api.RouterOsApiPool(
-        ROUTER_HOST, username=ROUTER_USER, password=ROUTER_PASS,
-        port=ROUTER_PORT, plaintext_login=True)
-    api = pool.get_api()
     active = api.get_resource('/ip/hotspot/active')
-    target = mac.upper()
     try:
         while True:
             time.sleep(POLL_EVERY)
-            rows = active.get()
-            me = [x for x in rows if (x.get('mac-address', '') or '').upper() == target]
+            me = _match(active.get(), mac)
             if not me:
-                print("    🔴 api: MAC plus actif dans le hotspot -> limité")
+                log("    🔴 api: MAC plus actif dans le hotspot -> limité")
                 return True
             info = me[0]
-            print(f"    🟢 api: actif — in={info.get('bytes-in')} "
-                  f"out={info.get('bytes-out')} uptime={info.get('uptime')}")
+            log(f"    🟢 api: actif — in={info.get('bytes-in')} "
+                f"out={info.get('bytes-out')} uptime={info.get('uptime')}")
     finally:
         pool.disconnect()
 
@@ -215,14 +246,14 @@ def wait_status(session, mac, _):
         left = ""
         try:
             r = session.get(STATUS_URL, timeout=8, allow_redirects=False)
-            if r.status_code in (301, 302, 303, 307):
-                print(f"    🔴 status -> redirigé vers login = session terminée")
+            if r.status_code in REDIRECT_CODES:
+                log(f"    🔴 status -> redirigé vers login = session terminée")
                 return True
             body = r.text or ""
             # temps restant type 00:12:34 (ou uptime si pas de limite)
             times = re.findall(r"\b\d{1,3}:\d{2}:\d{2}\b", body)
             if "00:00:00" in times:
-                print(f"    🔴 status: temps restant 00:00:00 -> limite atteinte")
+                log(f"    🔴 status: temps restant 00:00:00 -> limite atteinte")
                 return True
             if times:
                 left = f" | status={times[0]}"
@@ -231,9 +262,9 @@ def wait_status(session, mac, _):
         # 2) vérité terrain : ai-je encore Internet ?
         connected, cmsg = is_connected(session)
         if not connected:
-            print(f"    🔴 accès coupé ({cmsg}){left} -> rotation MAC")
+            log(f"    🔴 accès coupé ({cmsg}){left} -> rotation MAC")
             return True
-        print(f"    🟢 session active{left}")
+        log(f"    🟢 session active{left}")
 
 
 DETECTORS = {"duration": wait_duration, "probe": wait_probe,
@@ -352,16 +383,59 @@ def current_hw_mac():
     return out.replace("-", ":").upper()
 
 
+_reg_key_cache = None
+
+
+def resolve_reg_key():
+    """Trouve la sous-clé registre de WIFI_ADAPTER via son InterfaceGuid.
+
+    Plus fiable qu'un index figé : garantit qu'on écrit sur la carte
+    réellement redémarrée, quelle que soit la machine.
+    """
+    global _reg_key_cache
+    if _reg_key_cache:
+        return _reg_key_cache
+    _, guid, err = _ps(f"(Get-NetAdapter -Name '{WIFI_ADAPTER}').InterfaceGuid")
+    guid = guid.strip()
+    if not guid:
+        raise RuntimeError(f"InterfaceGuid introuvable pour '{WIFI_ADAPTER}': {err}")
+    # On ne filtre QUE les sous-clés numériques (0000..) et on ignore l'accès
+    # refusé sur la sous-clé protégée 'Properties' (normal, même en admin).
+    cmd = (
+        "$ErrorActionPreference='SilentlyContinue'; "
+        "Get-ChildItem '" + NET_CLASS + "' -ErrorAction SilentlyContinue | "
+        "Where-Object { $_.PSChildName -match '^\\d{4}$' } | "
+        "Where-Object { (Get-ItemProperty $_.PSPath -Name NetCfgInstanceId "
+        "-ErrorAction SilentlyContinue).NetCfgInstanceId -eq '" + guid + "' } | "
+        "Select-Object -ExpandProperty PSChildName")
+    # On se fie au RÉSULTAT, pas au code retour (l'erreur d'ACL met rc=1).
+    _, sub, err = _ps(cmd)
+    sub = sub.strip().splitlines()[0].strip() if sub.strip() else ""
+    if not re.fullmatch(r"\d{4}", sub):
+        raise RuntimeError(f"Sous-clé registre introuvable pour {guid}: {err}")
+    _reg_key_cache = f"{NET_CLASS}\\{sub}"
+    return _reg_key_cache
+
+
+def registry_mac_override():
+    """Retourne le MAC actuellement forcé dans le registre, ou '' si aucun."""
+    rc, out, _ = _ps(f"(Get-ItemProperty -Path '{resolve_reg_key()}' "
+                     f"-Name NetworkAddress -ErrorAction SilentlyContinue)."
+                     f"NetworkAddress")
+    return out.strip()
+
+
 def set_mac_registry(mac):
     """Écrit le MAC (12 hex, sans séparateur) dans NetworkAddress."""
     val = mac.replace(":", "").replace("-", "").upper()
-    return _ps(f"Set-ItemProperty -Path '{REG_KEY}' -Name NetworkAddress -Value '{val}'")
+    return _ps(f"Set-ItemProperty -Path '{resolve_reg_key()}' "
+               f"-Name NetworkAddress -Value '{val}'")
 
 
 def clear_mac_registry():
     """Retire l'override -> retour au MAC matériel d'origine."""
-    return _ps(f"Remove-ItemProperty -Path '{REG_KEY}' -Name NetworkAddress "
-               f"-ErrorAction SilentlyContinue")
+    return _ps(f"Remove-ItemProperty -Path '{resolve_reg_key()}' "
+               f"-Name NetworkAddress -ErrorAction SilentlyContinue")
 
 
 def restart_adapter():
@@ -376,25 +450,33 @@ def connect_wifi():
                f'interface="{WIFI_ADAPTER}"')
 
 
+def poll_until(check, timeout=LINK_TIMEOUT, interval=2):
+    """Appelle check() toutes `interval` s jusqu'à un retour truthy ou timeout.
+    Retourne la valeur de check(), ou None au timeout."""
+    waited = 0
+    while waited < timeout:
+        result = check()
+        if result:
+            return result
+        time.sleep(interval)
+        waited += interval
+    return None
+
+
 def wait_link():
     """Attend que le WiFi soit associé au bon SSID (max LINK_TIMEOUT s)."""
-    waited = 0
-    while waited < LINK_TIMEOUT:
+    def associated():
         _, out, _ = _ps('netsh wlan show interfaces')
         low = out.lower()
-        associated = ("connect" in low and "déconnect" not in low
-                      and "disconnect" not in low)
-        if associated and WIFI_SSID.lower() in low:
-            return True
-        time.sleep(2)
-        waited += 2
-    return False
+        ok = ("connect" in low and "déconnect" not in low
+              and "disconnect" not in low)
+        return bool(ok and WIFI_SSID.lower() in low)
+    return bool(poll_until(associated))
 
 
 def wait_for_ip():
     """Attend une IPv4 routable (pas APIPA) + une passerelle (max LINK_TIMEOUT s)."""
-    waited = 0
-    while waited < LINK_TIMEOUT:
+    def has_ip():
         _, ip, _ = _ps(
             f"(Get-NetIPAddress -InterfaceAlias '{WIFI_ADAPTER}' "
             f"-AddressFamily IPv4 -ErrorAction SilentlyContinue)."
@@ -403,16 +485,18 @@ def wait_for_ip():
             f"(Get-NetIPConfiguration -InterfaceAlias '{WIFI_ADAPTER}')."
             f"IPv4DefaultGateway.NextHop -join ','")
         ips = [x for x in ip.split(",") if x and not x.startswith("169.254")]
-        if ips and gw:
-            return True, f"IP={ips[0]} GW={gw}"
-        time.sleep(2)
-        waited += 2
-    return False, "pas d'IP/passerelle"
+        return f"IP={ips[0]} GW={gw}" if ips and gw else None
+    msg = poll_until(has_ip)
+    return (True, msg) if msg else (False, "pas d'IP/passerelle")
 
 
 def change_real_mac(mac):
     """Applique un nouveau MAC RÉEL et se reconnecte. Retourne (ok, actual, msg)."""
-    print(f"    {YELLOW}↻ MAC carte -> {mac} ...{RESET}")
+    log(f"    {YELLOW}↻ MAC carte -> {mac} ...{RESET}")
+    try:
+        resolve_reg_key()          # échoue proprement au lieu de crasher tout le run
+    except Exception as e:
+        return False, "", f"clé registre non résolue: {e}"
     rc, _, err = set_mac_registry(mac)
     if rc != 0:
         return False, "", f"registre KO: {err}"
@@ -436,6 +520,15 @@ def change_real_mac(mac):
 PROBING_KEY = r"HKLM:\SYSTEM\CurrentControlSet\Services\NlaSvc\Parameters\Internet"
 
 
+def get_active_probing():
+    """Lit la valeur actuelle d'EnableActiveProbing (défaut Windows = 1)."""
+    rc, out, _ = _ps(f"(Get-ItemProperty -Path '{PROBING_KEY}' "
+                     f"-Name EnableActiveProbing -ErrorAction SilentlyContinue)."
+                     f"EnableActiveProbing")
+    out = out.strip()
+    return out if (rc == 0 and out) else "1"
+
+
 def set_active_probing(value):
     """0 = Windows n'ouvre plus la page de login tout seul ; 1 = comportement normal."""
     return _ps(f"Set-ItemProperty -Path '{PROBING_KEY}' -Name EnableActiveProbing "
@@ -448,8 +541,7 @@ def kill_portal_popup():
         return False
     rc, _, err = set_active_probing(0)
     if rc == 0:
-        print(f"{GREEN}✓ Windows n'ouvrira plus la page de login automatiquement.{RESET}")
-        print(f"  (pour réactiver plus tard : EnableActiveProbing = 1)")
+        print(f"{GREEN}✓ Windows n'ouvrira plus la page de login (restauré en fin de run).{RESET}")
         return True
     print(f"{RED}✗ échec: {err}{RESET}")
     return False
@@ -491,10 +583,11 @@ def main():
                     help="clique 'Gratuit' automatiquement : login avec username=T-<MAC> "
                          "(essai gratuit MikroTik)")
     ap.add_argument("--kill-popup", action="store_true",
-                    help="empêche Windows d'ouvrir la page de login tout seul "
-                         "(désactive la sonde NCSI, admin requis)")
+                    help="empêche Windows d'ouvrir la page de login pendant le run "
+                         "(sonde NCSI désactivée puis restaurée à la fin, admin requis)")
     ap.add_argument("--restore-popup", action="store_true",
-                    help="réactive la sonde Windows (EnableActiveProbing=1) puis sort")
+                    help="filet de secours : réactive la sonde Windows "
+                         "(EnableActiveProbing=1) puis sort")
     args = ap.parse_args()
 
     # Réactivation de la sonde Windows puis sortie.
@@ -506,8 +599,13 @@ def main():
               else f"{RED}✗ {err}{RESET}")
         return 0
 
-    # Anti-popup navigateur.
+    # Anti-popup navigateur : mémorise l'état d'origine pour le restaurer à la fin.
+    prev_probing = None
     if args.kill_popup:
+        if not is_admin():
+            print(f"{RED}✋ --kill-popup exige un PowerShell EN ADMINISTRATEUR.{RESET}")
+            return 1
+        prev_probing = get_active_probing()   # vraie valeur d'origine
         kill_portal_popup()
 
     # Mode action API ponctuelle : on exécute et on sort.
@@ -522,14 +620,29 @@ def main():
     detector = DETECTORS[args.mode]
     session = requests.Session()
 
-    # Mode --real-mac : garde admin + sauvegarde du MAC d'origine pour restauration.
+    # Mode --real-mac : garde admin + auto-réparation d'un override résiduel.
     orig_mac = None
     if args.real_mac:
         if not is_admin():
             print(f"{RED}✋ --real-mac exige un PowerShell EN ADMINISTRATEUR.{RESET}")
             return 1
+        # Auto-réparation : un run précédent tué brutalement a pu laisser un MAC
+        # forcé dans le registre. On le retire AVANT de lire le vrai MAC matériel,
+        # sinon on sauvegarderait un MAC usurpé comme "origine".
+        try:
+            residual = registry_mac_override()
+        except Exception as e:
+            residual = ""
+            log(f"{YELLOW}⚠️  clé registre non résolue ({e}){RESET}")
+        if residual:
+            log(f"{YELLOW}⚠️  override MAC résiduel ({residual}) d'un run "
+                f"précédent -> nettoyage avant de lire le vrai MAC{RESET}")
+            clear_mac_registry()
+            restart_adapter()
+            connect_wifi()
+            wait_link()
         orig_mac = current_hw_mac()
-        print(f"MAC d'origine sauvegardé : {orig_mac}")
+        log(f"MAC d'origine sauvegardé : {orig_mac}")
 
     # Connexion API réutilisée si on doit reset sur le routeur à chaque tour.
     pool = api = None
@@ -537,10 +650,15 @@ def main():
         try:
             pool, api = _connect()
         except Exception as e:
-            print(f"⚠️  API MikroTik injoignable ({e}) — --reset-after ignoré")
+            log(f"⚠️  API MikroTik injoignable ({e}) — --reset-after ignoré")
 
-    print(f"▶ Mode={args.mode}  MACs={len(macs)}  loops={args.loops or '∞'}"
-          f"{'  +reset routeur' if api else ''}")
+    # Statistiques agrégées.
+    stats = {"tried": 0, "connected": 0, "failed": 0}
+    used_macs = set()
+    durations = []
+
+    log(f"▶ Mode={args.mode}  MACs={len(macs)}  loops={args.loops or '∞'}"
+        f"{'  +reset routeur' if api else ''}")
     loop = 0
     try:
         while args.loops == 0 or loop < args.loops:
@@ -548,46 +666,78 @@ def main():
             # MAC frais à chaque tour (évite de réutiliser un MAC déjà limité)
             if args.count > 0:
                 macs = [rand_mac() for _ in range(args.count)]
-            print(f"\n═══ Tour {loop} ═══")
+            log(f"\n═══ Tour {loop} ═══")
             for i, mac in enumerate(macs, 1):
-                print(f"[{i}/{len(macs)}] MAC {mac}")
+                log(f"[{i}/{len(macs)}] MAC {mac}")
+                stats["tried"] += 1
+                used_macs.add(mac)
                 if args.real_mac:
                     ok_mac, actual, mmsg = change_real_mac(mac)
                     if not ok_mac:
-                        print(f"    {RED}❌ changement MAC échoué — {mmsg}{RESET}")
+                        stats["failed"] += 1
+                        log(f"    {RED}❌ changement MAC échoué — {mmsg}{RESET}")
                         time.sleep(args.delay)
                         continue
-                    print(f"    {GREEN}✓ {mmsg}{RESET}")
+                    log(f"    {GREEN}✓ {mmsg}{RESET}")
                 connected, good_user, cmsg = connect_with_variants(
                     session, mac, use_trial=args.trial, debug=args.debug)
                 if not connected:
                     # PAS connecté -> rouge, on passe au MAC suivant.
-                    print(f"    {RED}❌ PAS connecté avec {mac} — {cmsg}{RESET}")
+                    stats["failed"] += 1
+                    log(f"    {RED}❌ PAS connecté avec {mac} — {cmsg}{RESET}")
                     time.sleep(args.delay)
                     continue
                 # Connecté -> vert.
-                print(f"    {GREEN}✅ CONNECTÉ (username={good_user}) — {cmsg}{RESET}")
+                stats["connected"] += 1
+                log(f"    {GREEN}✅ CONNECTÉ (username={good_user}) — {cmsg}{RESET}")
+                t0 = time.monotonic()
                 detector(session, mac, args.seconds)   # on "consomme" la session
+                dur = time.monotonic() - t0
+                if args.mode != "duration":            # en duration la durée = args.seconds
+                    durations.append(dur)
+                    log(f"    ⏱ session tenue {dur:.0f}s")
                 if api:                                 # bascule réseau réelle
                     try:
                         api_reset(api, mac)
                     except Exception as e:
-                        print(f"    {YELLOW}⚠️  reset API échoué: {e}{RESET}")
-                print(f"    ↪ on change de MAC")
+                        log(f"    {YELLOW}⚠️  reset API échoué: {e}{RESET}")
+                log(f"    ↪ on change de MAC")
                 time.sleep(args.delay)
     except KeyboardInterrupt:
-        print("\n⏹ arrêt demandé.")
+        log("\n⏹ arrêt demandé.")
     finally:
         if pool:
             pool.disconnect()
+        # Restauration du MAC d'origine (vérifiée, sans jamais crasher le finally).
         if orig_mac is not None:
-            print(f"\n↩ Restauration du MAC d'origine ({orig_mac})...")
-            clear_mac_registry()
-            restart_adapter()
-            connect_wifi()
-            wait_link()
-            print(f"  MAC actuel : {current_hw_mac()}")
-    print("\n✔ Terminé.")
+            log(f"\n↩ Restauration du MAC d'origine ({orig_mac})...")
+            try:
+                clear_mac_registry()
+                restart_adapter()
+                connect_wifi()
+                wait_link()
+                now = current_hw_mac()
+                if now.replace(":", "") == orig_mac.replace(":", ""):
+                    log(f"  {GREEN}✓ MAC restauré : {now}{RESET}")
+                else:
+                    log(f"  {RED}✗ MAC actuel {now} ≠ origine {orig_mac} "
+                        f"— à vérifier manuellement !{RESET}")
+            except Exception as e:
+                log(f"  {RED}✗ restauration MAC échouée : {e}{RESET}")
+        # Restauration de la sonde Windows (comme le MAC : on nettoie derrière soi).
+        if prev_probing is not None:
+            log(f"↩ Sonde Windows restaurée (EnableActiveProbing={prev_probing}).")
+            set_active_probing(prev_probing)
+        # Bilan.
+        avg = sum(durations) / len(durations) if durations else 0
+        bilan = (f"essais={stats['tried']} connectés={stats['connected']} "
+                 f"échecs={stats['failed']} MAC uniques={len(used_macs)}")
+        if durations:
+            bilan += (f" | durée avant coupure: moy={avg:.0f}s "
+                      f"min={min(durations):.0f}s max={max(durations):.0f}s "
+                      f"(n={len(durations)})")
+        log(f"\n📊 Bilan : {bilan}")
+    log("\n✔ Terminé.")
     return 0
 
 
