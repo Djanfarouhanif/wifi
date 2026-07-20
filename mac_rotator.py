@@ -17,6 +17,8 @@ Usage rapide :
 Dépendances :
     pip install requests
     (mode api uniquement) pip install routeros_api
+     .\venv\Scripts\python.exe .\mac_rotator.py --kill-popup --real-mac --trial --mode status --count 1 --loops 0 --delay 0.5
+
 """
 
 import argparse
