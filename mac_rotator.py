@@ -1,13 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-mac_rotator.py — Testeur de rotation de MAC pour le portail MZONE.
 
-But : sur UNE seule machine, enchaîner plusieurs adresses MAC (username) sur ton
-propre portail captif pour tester le comportement "après limitation".
-Quand un MAC est bloqué/limité, le script passe automatiquement au suivant.
-
-Ceci teste la LOGIQUE de ton portail (login, quota, redirection).
-Ça ne change pas ton vrai MAC réseau (couche 2 MikroTik) — voir --mode api.
 
 Usage rapide :
     python mac_rotator.py --mode duration --seconds 30
